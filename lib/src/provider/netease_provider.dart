@@ -183,9 +183,43 @@ class NetEaseProvider implements LyricsProvider {
       lyricContent = _fixTimeTags(data['lrc']['lyric']);
     }
 
+    if (lyricContent == null || lyricContent.isEmpty) {
+      if (data['klyric'] != null && data['klyric']['lyric'] != null) {
+        lyricContent = data['klyric']['lyric'];
+      }
+    }
+
     if (lyricContent == null || lyricContent.isEmpty) return null;
 
-    return Lyrics.fromString(lyricContent);
+    Lyrics? lyrics;
+
+    final kLyricContent = data['klyric']?['lyric'];
+    final hasKLyric =
+        kLyricContent != null && kLyricContent.toString().isNotEmpty;
+
+    if (hasKLyric) {
+      lyrics = Lyrics.fromString(kLyricContent.toString(), isKLyric: true);
+    } else {
+      lyrics = Lyrics.fromString(lyricContent!);
+    }
+
+    if (lyrics == null) return null;
+
+    if (data['tlyric'] != null && data['tlyric']['lyric'] != null) {
+      final transLrcContent = data['tlyric']['lyric'];
+      final transLrc = Lyrics.fromString(transLrcContent);
+      if (transLrc != null) {
+        lyrics.merge(transLrc);
+      }
+    } else if (data['lrc'] != null && data['lrc']['tlyric'] != null) {
+      final transLrcContent = data['lrc']['tlyric'];
+      final transLrc = Lyrics.fromString(transLrcContent);
+      if (transLrc != null) {
+        lyrics.merge(transLrc);
+      }
+    }
+
+    return lyrics;
   }
 
   String _fixTimeTags(String lyric) {

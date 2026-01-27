@@ -30,7 +30,7 @@ class Lyrics {
 
   Iterator<LyricsLine> get iterator => lines.iterator;
 
-  static Lyrics? fromString(String description) {
+  static Lyrics? fromString(String description, {bool isKLyric = false}) {
     final idTags = <IDTagKey, String>{};
     final id3TagRegex = RegExp(r'\[([a-zA-Z0-9_-]+):([^\]]+)\]');
 
@@ -43,19 +43,63 @@ class Lyrics {
     }
 
     final lines = <LyricsLine>[];
-    final lyricsLineRegex = RegExp(r'\[(\d+:\d+(?:\.\d+)*)\]([^\[]*)');
 
-    for (final match in lyricsLineRegex.allMatches(description)) {
-      final timeTagStr = match.group(1)!;
-      final timeTags = _resolveTimeTag(timeTagStr);
-      final lyricsContentStr = match.group(2)!.trim();
+    if (isKLyric) {
+      final kLyricLineRegex = RegExp(r'^\[(\d+),(\d+)\](.*)', multiLine: true);
+      for (final match in kLyricLineRegex.allMatches(description)) {
+        final timeTagStr = match.group(1)!;
+        final durationStr = match.group(2)!;
+        final lyricsContentStr = match.group(3)!;
 
-      for (final timeTag in timeTags) {
+        final timeTag = int.tryParse(timeTagStr) ?? 0;
+        final duration = int.tryParse(durationStr) ?? 0;
+
+        var lineContent = '';
+        var attachment = InlineTimeTag(
+            tags: [TimeTag(index: 0, time: 0)], duration: duration.toDouble());
+        var dt = 0.0;
+
+        final netEaseInlineTagRegex = RegExp(r'\(0,(\d+)\)([^(]+)(\(0,1\) )?');
+        final matches = netEaseInlineTagRegex.allMatches(lyricsContentStr);
+
+        for (final m in matches) {
+          final timeTagStr = m.group(1)!;
+          var timeTag = int.tryParse(timeTagStr)! / 1000.0;
+          var fragment = m.group(2)!;
+
+          if (m.group(3) != null) {
+            timeTag += 0.001;
+            fragment += ' ';
+          }
+
+          lineContent += fragment;
+          dt += timeTag;
+          attachment.tags.add(TimeTag(index: lineContent.length, time: dt));
+        }
+
+        final att = Attachments(content: {Tag.timetag: attachment});
         final line = LyricsLine(
-          content: lyricsContentStr,
-          position: timeTag,
+          content: lineContent,
+          position: timeTag / 1000.0,
+          attachments: att,
         );
         lines.add(line);
+      }
+    } else {
+      final lyricsLineRegex = RegExp(r'\[(\d+:\d+(?:\.\d+)*)\]([^\[]*)');
+
+      for (final match in lyricsLineRegex.allMatches(description)) {
+        final timeTagStr = match.group(1)!;
+        final timeTags = _resolveTimeTag(timeTagStr);
+        final lyricsContentStr = match.group(2)!.trim();
+
+        for (final timeTag in timeTags) {
+          final line = LyricsLine(
+            content: lyricsContentStr,
+            position: timeTag,
+          );
+          lines.add(line);
+        }
       }
     }
 
