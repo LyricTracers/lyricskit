@@ -1,0 +1,69 @@
+import 'lyrics_line_attachment.dart';
+
+class LyricsLine {
+  final String content;
+  final double position;
+  final Attachments attachments;
+
+  dynamic _lyrics;
+  int? _index;
+
+  LyricsLine({
+    required this.content,
+    required this.position,
+    this.attachments = const Attachments(),
+  });
+
+  String get timeTag {
+    final min = position ~/ 60;
+    final sec = position - (min * 60);
+    return '${min.toString().padLeft(2, '0')}:${sec.toStringAsFixed(3).padLeft(7, '0')}';
+  }
+
+  dynamic get lyrics => _lyrics;
+  int? get index => _index;
+
+  set lyrics(dynamic value) => _lyrics = value;
+  set index(int? value) => _index = value;
+
+  LyricsLine? previousLine() {
+    if (_lyrics == null || _index == null) return null;
+    final resultIndex = _index! - 1;
+    if (resultIndex < 0 || resultIndex >= _lyrics!.lines.length) {
+      return null;
+    }
+    return _lyrics!.lines[resultIndex];
+  }
+
+  LyricsLine? nextLine() {
+    if (_lyrics == null || _index == null) return null;
+    final resultIndex = _index! + 1;
+    if (resultIndex < 0 || resultIndex >= _lyrics!.lines.length) {
+      return null;
+    }
+    return _lyrics!.lines[resultIndex];
+  }
+
+  String toLrcString() {
+    final components = <String>[content];
+    for (final entry in attachments.content.entries) {
+      components.add('[${entry.key}]${entry.value}');
+    }
+    return components.map((e) => '[$timeTag]$e').join('\n');
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LyricsLine &&
+          runtimeType == other.runtimeType &&
+          position == other.position &&
+          content == other.content &&
+          attachments == other.attachments;
+
+  @override
+  int get hashCode => position.hashCode ^ content.hashCode;
+
+  @override
+  String toString() => 'LyricsLine(content: $content, position: $position)';
+}

@@ -1,0 +1,10 @@
+library lyricskit;
+
+export 'src/core/lyrics.dart';
+export 'src/core/lyrics_line.dart';
+export 'src/core/lyrics_line_attachment.dart';
+export 'src/core/lyrics_metadata.dart';
+export 'src/model/lyrics_search_request.dart';
+export 'src/provider/lyrics_provider.dart';
+export 'src/provider/netease_provider.dart';
+export 'src/provider/lyrics_providers.dart';

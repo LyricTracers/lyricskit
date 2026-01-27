@@ -1,0 +1,23 @@
+name: lyricskit
+description: A Dart implementation of LyricsKit for parsing and searching lyrics from various sources.
+version: 0.1.0
+homepage: https://github.com/ddddxxx/LyricsKit
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  rhttp: ^0.15.0
+  riverpod: ^3.0.0
+  riverpod_annotation: ^4.0.0
+  xml: ^6.3.0
+  crypto: ^3.0.3
+  freezed_annotation: ^3.0.0
+
+dev_dependencies:
+  lints: ^3.0.0
+  test: ^1.24.0
+  build_runner: ^2.4.0
+  riverpod_generator: ^4.0.0
+  freezed: ^3.2.0
+  json_serializable: ^6.7.0 

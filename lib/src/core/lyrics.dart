@@ -1,0 +1,133 @@
+import 'lyrics_line.dart';
+import 'lyrics_metadata.dart';
+
+class Lyrics {
+  final List<LyricsLine> lines;
+  final Map<IDTagKey, String> idTags;
+  final Metadata metadata;
+
+  Lyrics({
+    required this.lines,
+    required this.idTags,
+    this.metadata = const Metadata(),
+  }) {
+    for (var i = 0; i < lines.length; i++) {
+      lines[i].lyrics = this;
+      lines[i].index = i;
+    }
+  }
+
+  int get startIndex => 0;
+  int get endIndex => lines.length;
+
+  LyricsLine operator [](int position) => lines[position];
+
+  int get length => lines.length;
+
+  bool get isEmpty => lines.isEmpty;
+  bool get isNotEmpty => lines.isNotEmpty;
+
+  Iterator<LyricsLine> get iterator => lines.iterator;
+
+  static Lyrics? fromString(String description) {
+    final idTags = <IDTagKey, String>{};
+    final id3TagRegex = RegExp(r'\[([a-zA-Z0-9_-]+):([^\]]+)\]');
+
+    for (final match in id3TagRegex.allMatches(description)) {
+      final key = match.group(1)?.trim();
+      final value = match.group(2)?.trim();
+      if (key != null && value != null && value.isNotEmpty) {
+        idTags[IDTagKey(key)] = value;
+      }
+    }
+
+    final lines = <LyricsLine>[];
+    final lyricsLineRegex = RegExp(r'\[(\d+:\d+(?:\.\d+)*)\]([^\[]*)');
+
+    for (final match in lyricsLineRegex.allMatches(description)) {
+      final timeTagStr = match.group(1)!;
+      final timeTags = _resolveTimeTag(timeTagStr);
+      final lyricsContentStr = match.group(2)!.trim();
+
+      for (final timeTag in timeTags) {
+        final line = LyricsLine(
+          content: lyricsContentStr,
+          position: timeTag,
+        );
+        lines.add(line);
+      }
+    }
+
+    if (lines.isEmpty) {
+      return null;
+    }
+
+    lines.sort((a, b) => a.position.compareTo(b.position));
+
+    return Lyrics(lines: lines, idTags: idTags);
+  }
+
+  String toLrcString() {
+    final components = [
+      ...idTags.entries.map((e) => '[${e.key.rawValue}:${e.value}]'),
+      ...lines.map((line) => line.toLrcString()),
+    ];
+    return components.join('\n');
+  }
+
+  int? lineIndexAt(double position) {
+    final delayedPosition = position + metadata.timeDelay;
+    return _searchLine(delayedPosition);
+  }
+
+  int? _searchLine(double position) {
+    if (lines.isEmpty) return null;
+
+    var left = 0;
+    var right = lines.length - 1;
+
+    while (left <= right) {
+      final mid = (left + right) ~/ 2;
+      final candidate = lines[mid];
+
+      if (candidate.position < position) {
+        left = mid + 1;
+      } else if (position < candidate.position) {
+        right = mid - 1;
+      } else {
+        return mid;
+      }
+    }
+
+    return left - 1 >= 0 ? left - 1 : null;
+  }
+}
+
+List<double> _resolveTimeTag(String timeTagStr) {
+  final parts = timeTagStr.split(':');
+  if (parts.length < 2) return [];
+
+  final minutes = int.tryParse(parts[0]) ?? 0;
+  final seconds = double.tryParse(parts[1]) ?? 0;
+
+  return [minutes * 60.0 + seconds];
+}
+
+class IDTagKey {
+  final String rawValue;
+
+  const IDTagKey(this.rawValue);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is IDTagKey &&
+          runtimeType == other.runtimeType &&
+          rawValue == other.rawValue;
+
+  @override
+  int get hashCode => rawValue.hashCode;
+
+  @override
+  String toString() => rawValue;
+}
