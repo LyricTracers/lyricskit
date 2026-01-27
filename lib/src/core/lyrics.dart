@@ -65,7 +65,79 @@ class Lyrics {
 
     lines.sort((a, b) => a.position.compareTo(b.position));
 
-    return Lyrics(lines: lines, idTags: idTags);
+    final lyrics = Lyrics(lines: lines, idTags: idTags);
+
+    final lyricsLineAttachmentRegex =
+        RegExp(r'\[(\d+:\d+(?:\.\d+)*)\]([a-zA-Z0-9_-]+):([^\]]*)');
+    final attachmentMatches = lyricsLineAttachmentRegex.allMatches(description);
+
+    final attachmentTags = <Tag>{};
+
+    for (final match in attachmentMatches) {
+      final timeTagStr = match.group(1)!;
+      final timeTags = _resolveTimeTag(timeTagStr);
+
+      final attachmentTagStr = match.group(2)!;
+      final attachmentStr = match.group(3) ?? '';
+
+      for (final timeTag in timeTags) {
+        final lineIndex = _searchLineInList(lines, timeTag);
+        if (lineIndex != null) {
+          final tag = Tag(attachmentTagStr);
+          final attachment = _parseAttachment(tag, attachmentStr);
+          if (attachment != null) {
+            final newContent = Map<Tag, LyricsLineAttachment>.from(
+                lyrics.lines[lineIndex].attachments.content);
+            newContent[tag] = attachment;
+            lyrics.lines[lineIndex] = LyricsLine(
+              content: lyrics.lines[lineIndex].content,
+              position: lyrics.lines[lineIndex].position,
+              attachments: Attachments(content: newContent),
+            );
+            lyrics.lines[lineIndex].lyrics = lyrics;
+            lyrics.lines[lineIndex].index = lineIndex;
+          }
+        }
+      }
+      attachmentTags.add(Tag(attachmentTagStr));
+    }
+
+    lyrics.metadata =
+        lyrics.metadata.copyWith({Key.attachmentTags: attachmentTags});
+
+    return lyrics;
+  }
+
+  static int? _searchLineInList(List<LyricsLine> lines, double position) {
+    if (lines.isEmpty) return null;
+
+    var left = 0;
+    var right = lines.length - 1;
+
+    while (left <= right) {
+      final mid = (left + right) ~/ 2;
+      final candidate = lines[mid];
+
+      if (candidate.position < position) {
+        left = mid + 1;
+      } else if (position < candidate.position) {
+        right = mid - 1;
+      } else {
+        return mid;
+      }
+    }
+
+    return left - 1 >= 0 ? left - 1 : null;
+  }
+
+  static LyricsLineAttachment? _parseAttachment(Tag tag, String content) {
+    if (tag.rawValue == 'tt') {
+      final timetag = InlineTimeTag.fromString(content);
+      return timetag;
+    } else if (tag.isTranslation) {
+      return PlainText(content);
+    }
+    return null;
   }
 
   String toLrcString() {

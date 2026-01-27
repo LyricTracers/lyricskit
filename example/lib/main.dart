@@ -50,6 +50,7 @@ class LyricsSearchPage extends HookConsumerWidget {
     final artistController = useTextEditingController();
     final lyricsAsync = useState<AsyncValue<List<Lyrics>>>(const AsyncData([]));
     final selectedIndex = useState<int>(0);
+    final showInlineTimeTag = useState<bool>(false);
 
     final search = useCallback(() async {
       final title = titleController.text.trim();
@@ -92,6 +93,7 @@ class LyricsSearchPage extends HookConsumerWidget {
               child: _LyricsContent(
                 lyricsAsync: lyricsAsync.value,
                 selectedIndex: selectedIndex,
+                showInlineTimeTag: showInlineTimeTag,
               ),
             ),
           ],
@@ -160,10 +162,12 @@ class _SearchForm extends StatelessWidget {
 class _LyricsContent extends StatelessWidget {
   final AsyncValue<List<Lyrics>> lyricsAsync;
   final ValueNotifier<int> selectedIndex;
+  final ValueNotifier<bool> showInlineTimeTag;
 
   const _LyricsContent({
     required this.lyricsAsync,
     required this.selectedIndex,
+    required this.showInlineTimeTag,
   });
 
   @override
@@ -173,7 +177,11 @@ class _LyricsContent extends StatelessWidget {
         if (lyrics.isEmpty) {
           return const _EmptyState();
         }
-        return _LyricsListView(lyrics: lyrics, selectedIndex: selectedIndex);
+        return _LyricsListView(
+          lyrics: lyrics,
+          selectedIndex: selectedIndex,
+          showInlineTimeTag: showInlineTimeTag,
+        );
       },
       loading: () => const _LoadingState(),
       error: (error, stack) => _ErrorState(error: error),
@@ -238,8 +246,13 @@ class _ErrorState extends StatelessWidget {
 class _LyricsListView extends StatelessWidget {
   final List<Lyrics> lyrics;
   final ValueNotifier<int> selectedIndex;
+  final ValueNotifier<bool> showInlineTimeTag;
 
-  const _LyricsListView({required this.lyrics, required this.selectedIndex});
+  const _LyricsListView({
+    required this.lyrics,
+    required this.selectedIndex,
+    required this.showInlineTimeTag,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -271,7 +284,10 @@ class _LyricsListView extends StatelessWidget {
         ),
         Expanded(
           flex: 2,
-          child: _LyricsView(lyrics: lyrics[selectedIndex.value]),
+          child: _LyricsView(
+            lyrics: lyrics[selectedIndex.value],
+            showInlineTimeTag: showInlineTimeTag,
+          ),
         ),
       ],
     );
@@ -321,18 +337,56 @@ class _SongList extends StatelessWidget {
 
 class _LyricsView extends StatelessWidget {
   final Lyrics lyrics;
+  final ValueNotifier<bool> showInlineTimeTag;
 
-  const _LyricsView({required this.lyrics});
+  const _LyricsView({required this.lyrics, required this.showInlineTimeTag});
 
   @override
   Widget build(BuildContext context) {
+    final hasInlineTimeTag = lyrics.lines.any(
+      (line) => line.attachments.timetag != null,
+    );
+
+    print('检测逐字歌词: hasInlineTimeTag=$hasInlineTimeTag');
+    if (hasInlineTimeTag) {
+      final linesWithTimetag = lyrics.lines
+          .where((line) => line.attachments.timetag != null)
+          .length;
+      print('包含逐字数据的行数: $linesWithTimetag / ${lyrics.length}');
+    }
+
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _LyricsHeader(lyrics: lyrics),
+          if (hasInlineTimeTag)
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: 8.0,
+              ),
+              child: Row(
+                children: [
+                  Switch(
+                    value: showInlineTimeTag.value,
+                    onChanged: (value) {
+                      print('切换逐字歌词: $value');
+                      showInlineTimeTag.value = value;
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  const Text('显示逐字歌词'),
+                ],
+              ),
+            ),
           const Divider(height: 1),
-          Expanded(child: _LyricsContentList(lyrics: lyrics)),
+          Expanded(
+            child: _LyricsContentList(
+              lyrics: lyrics,
+              showInlineTimeTag: showInlineTimeTag.value,
+            ),
+          ),
         ],
       ),
     );
@@ -371,8 +425,12 @@ class _LyricsHeader extends StatelessWidget {
 
 class _LyricsContentList extends StatelessWidget {
   final Lyrics lyrics;
+  final bool showInlineTimeTag;
 
-  const _LyricsContentList({required this.lyrics});
+  const _LyricsContentList({
+    required this.lyrics,
+    required this.showInlineTimeTag,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -382,6 +440,7 @@ class _LyricsContentList extends StatelessWidget {
       itemBuilder: (context, index) {
         final line = lyrics.lines[index];
         final translation = line.attachments.translation();
+        final timetag = line.attachments.timetag;
 
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
@@ -403,7 +462,12 @@ class _LyricsContentList extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(line.content, style: const TextStyle(fontSize: 16)),
+                    if (showInlineTimeTag &&
+                        timetag != null &&
+                        timetag.tags.isNotEmpty)
+                      _InlineTimeTagContent(line: line, timetag: timetag)
+                    else
+                      Text(line.content, style: const TextStyle(fontSize: 16)),
                     if (translation != null && translation.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 2.0),
@@ -423,6 +487,64 @@ class _LyricsContentList extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _InlineTimeTagContent extends StatelessWidget {
+  final LyricsLine line;
+  final InlineTimeTag timetag;
+
+  const _InlineTimeTagContent({required this.line, required this.timetag});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = line.content;
+    final tags = timetag.tags;
+
+    print('逐字数据: text="$text", tags=${tags.length}');
+    for (final tag in tags) {
+      print('  - index=${tag.index}, time=${tag.time}');
+    }
+
+    if (tags.isEmpty) {
+      return Text(text, style: const TextStyle(fontSize: 16));
+    }
+
+    final textSpans = <TextSpan>[];
+    var currentIndex = 0;
+
+    for (final tag in tags) {
+      if (tag.index > currentIndex) {
+        textSpans.add(TextSpan(text: text.substring(currentIndex, tag.index)));
+      }
+
+      final char = tag.index < text.length
+          ? text.substring(tag.index, tag.index + 1)
+          : '';
+      textSpans.add(
+        TextSpan(
+          text: char,
+          style: const TextStyle(
+            fontSize: 16,
+            color: Colors.blue,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      );
+
+      currentIndex = tag.index + 1;
+    }
+
+    if (currentIndex < text.length) {
+      textSpans.add(TextSpan(text: text.substring(currentIndex)));
+    }
+
+    return RichText(
+      text: TextSpan(
+        style: const TextStyle(fontSize: 16, color: Colors.black),
+        children: textSpans,
+      ),
     );
   }
 }

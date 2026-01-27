@@ -129,6 +129,7 @@ class QQMusicProvider implements LyricsProvider {
       'songmid': songmid,
       'g_tk': '5381',
       'format': 'json',
+      'type': '1',
     };
 
     final headers = _buildRequestHeaders();
@@ -144,7 +145,15 @@ class QQMusicProvider implements LyricsProvider {
   }
 
   Lyrics? _parseLyricsResponse(String responseBody) {
-    final data = jsonDecode(responseBody);
+    String jsonBody;
+    if (responseBody.startsWith('MusicJsonCallback(') &&
+        responseBody.endsWith(')')) {
+      jsonBody = responseBody.substring(18, responseBody.length - 1);
+    } else {
+      jsonBody = responseBody;
+    }
+
+    final data = jsonDecode(jsonBody);
     String? lyricContent;
 
     if (data['lyric'] != null) {
