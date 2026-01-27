@@ -42,6 +42,7 @@ class Key {
   static const Key service = Key('service');
   static const Key length = Key('length');
   static const Key serviceToken = Key('serviceToken');
+  static const Key artworkURL = Key('artworkURL');
 
   @override
   bool operator ==(Object other) =>

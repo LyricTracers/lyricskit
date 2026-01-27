@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:rhttp/rhttp.dart';
 import '../core/lyrics.dart';
+import '../core/lyrics_metadata.dart';
 import '../model/lyrics_search_request.dart';
 import '../http/http_client_wrapper.dart';
 import 'lyrics_provider.dart';
@@ -10,7 +11,6 @@ class QQMusicProvider implements LyricsProvider {
       'https://c.y.qq.com/soso/fcgi-bin/client_search_cp';
   static const String _lyricsBaseUrl =
       'https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg';
-  static const int _defaultSearchLimit = 10;
   static const int _defaultSearchOffset = 0;
   static const String _sourceName = 'QQ音乐';
 
@@ -54,6 +54,26 @@ class QQMusicProvider implements LyricsProvider {
     }
 
     lyrics.idTags[IDTagKey('source')] = _sourceName;
+
+    if (result['interval'] != null) {
+      final interval =
+          double.tryParse(result['interval']?.toString() ?? '0') ?? 0.0;
+      lyrics.idTags[IDTagKey('length')] = interval.toString();
+    }
+
+    if (result['songmid'] != null) {
+      final songmid = result['songmid']?.toString() ?? '';
+      lyrics.metadata = lyrics.metadata.copyWith({Key.serviceToken: songmid});
+    }
+
+    if (result['songmid'] != null) {
+      final songmid = int.tryParse(result['songmid']!.toString()) ?? 0;
+      final artworkURL =
+          'http://imgcache.qq.com/music/photo/album/${songmid % 100}/$songmid.jpg';
+      lyrics.metadata = lyrics.metadata.copyWith({Key.artworkURL: artworkURL});
+    }
+
+    lyrics.idTags.remove(IDTagKey('qqMusicKana'));
   }
 
   Future<List<Map<String, dynamic>>> _search(
@@ -88,7 +108,7 @@ class QQMusicProvider implements LyricsProvider {
 
   HttpHeaders _buildRequestHeaders() {
     return HttpHeaders.rawMap({
-      'Referer': 'https://y.qq.com/',
+      'Referer': 'y.qq.com/portal/player.html',
       'User-Agent':
           'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.4 Safari/605.1.15',
     });
@@ -107,6 +127,7 @@ class QQMusicProvider implements LyricsProvider {
   Future<Lyrics?> _fetchLyrics(String songmid) async {
     final params = <String, String>{
       'songmid': songmid,
+      'g_tk': '5381',
       'format': 'json',
     };
 
@@ -128,11 +149,26 @@ class QQMusicProvider implements LyricsProvider {
 
     if (data['lyric'] != null) {
       lyricContent = _decodeBase64(data['lyric']);
+      lyricContent = _decodeXMLEntities(lyricContent);
     }
 
     if (lyricContent == null || lyricContent.isEmpty) return null;
 
-    return Lyrics.fromString(lyricContent);
+    final lyrics = Lyrics.fromString(lyricContent);
+    if (lyrics == null) return null;
+
+    if (data['trans'] != null) {
+      final transLrcContent = _decodeBase64(data['trans']);
+      if (transLrcContent.isNotEmpty) {
+        final decodedTrans = _decodeXMLEntities(transLrcContent);
+        final transLrc = Lyrics.fromString(decodedTrans);
+        if (transLrc != null) {
+          lyrics.merge(transLrc);
+        }
+      }
+    }
+
+    return lyrics;
   }
 
   String _decodeBase64(String encoded) {
@@ -142,5 +178,63 @@ class QQMusicProvider implements LyricsProvider {
     } catch (e) {
       return '';
     }
+  }
+
+  String _decodeXMLEntities(String input) {
+    final xmlEntities = {
+      '&quot;': '"',
+      '&amp;': '&',
+      '&apos;': "'",
+      '&lt;': '<',
+      '&gt;': '>',
+    };
+
+    final result = StringBuffer();
+    var position = 0;
+
+    while (position < input.length) {
+      final ampIndex = input.indexOf('&', position);
+      if (ampIndex == -1) {
+        result.write(input.substring(position));
+        break;
+      }
+
+      result.write(input.substring(position, ampIndex));
+      position = ampIndex;
+
+      final semiIndex = input.indexOf(';', position);
+      if (semiIndex == -1) {
+        result.write(input.substring(position));
+        break;
+      }
+
+      final entity = input.substring(position, semiIndex + 1);
+      position = semiIndex + 1;
+
+      String? decoded;
+      if (entity.startsWith('&#x') || entity.startsWith('&#X')) {
+        final hexStr = entity.substring(3, entity.length - 1);
+        final code = int.tryParse(hexStr, radix: 16);
+        if (code != null) {
+          decoded = String.fromCharCode(code);
+        }
+      } else if (entity.startsWith('&#')) {
+        final decStr = entity.substring(2, entity.length - 1);
+        final code = int.tryParse(decStr, radix: 10);
+        if (code != null) {
+          decoded = String.fromCharCode(code);
+        }
+      } else {
+        decoded = xmlEntities[entity];
+      }
+
+      if (decoded != null) {
+        result.write(decoded);
+      } else {
+        result.write(entity);
+      }
+    }
+
+    return result.toString();
   }
 }

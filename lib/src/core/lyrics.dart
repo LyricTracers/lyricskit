@@ -1,4 +1,5 @@
 import 'lyrics_line.dart';
+import 'lyrics_line_attachment.dart';
 import 'lyrics_metadata.dart';
 
 class Lyrics {
@@ -73,6 +74,43 @@ class Lyrics {
       ...lines.map((line) => line.toLrcString()),
     ];
     return components.join('\n');
+  }
+
+  void merge(Lyrics translation) {
+    const mergeTimetagThreshold = 0.02;
+    var index = startIndex;
+    var transIndex = translation.startIndex;
+
+    while (index < endIndex && transIndex < translation.endIndex) {
+      final currentLine = lines[index];
+      final transLine = translation.lines[transIndex];
+
+      if ((currentLine.position - transLine.position).abs() <
+          mergeTimetagThreshold) {
+        final transStr = transLine.content;
+        if (transStr.isNotEmpty && transStr != '//') {
+          final newContent = Map<Tag, LyricsLineAttachment>.from(
+              currentLine.attachments.content);
+          newContent[Tag.translation()] = PlainText(transStr);
+          lines[index] = LyricsLine(
+            content: currentLine.content,
+            position: currentLine.position,
+            attachments: Attachments(content: newContent),
+          );
+          lines[index].lyrics = this;
+          lines[index].index = index;
+        }
+        index++;
+        transIndex++;
+      } else if (currentLine.position > transLine.position) {
+        transIndex++;
+      } else {
+        index++;
+      }
+    }
+
+    final attachmentTags = <Tag>{...metadata.attachmentTags, Tag.translation()};
+    metadata = metadata.copyWith({Key.attachmentTags: attachmentTags});
   }
 
   int? lineIndexAt(double position) {

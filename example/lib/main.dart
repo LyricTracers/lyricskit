@@ -381,6 +381,8 @@ class _LyricsContentList extends StatelessWidget {
       itemCount: lyrics.length,
       itemBuilder: (context, index) {
         final line = lyrics.lines[index];
+        final translation = line.attachments.translation();
+
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
           child: Row(
@@ -398,7 +400,24 @@ class _LyricsContentList extends StatelessWidget {
               ),
               const SizedBox(width: 16),
               Expanded(
-                child: Text(line.content, style: const TextStyle(fontSize: 16)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(line.content, style: const TextStyle(fontSize: 16)),
+                    if (translation != null && translation.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2.0),
+                        child: Text(
+                          translation,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey[600],
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ],
           ),
