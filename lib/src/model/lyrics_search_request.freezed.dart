@@ -262,7 +262,7 @@ extension LyricsSearchRequestPatterns on LyricsSearchRequest {
 
 class _LyricsSearchRequest implements LyricsSearchRequest {
   const _LyricsSearchRequest(
-      {required this.searchTerm, this.duration = 0.0, this.limit = 5});
+      {required this.searchTerm, this.duration = 0.0, this.limit = 10});
 
   @override
   final SearchTerm searchTerm;

@@ -9,46 +9,6 @@ part of 'lyrics_providers.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 
-@ProviderFor(netEaseProvider)
-final netEaseProviderProvider = NetEaseProviderProvider._();
-
-final class NetEaseProviderProvider extends $FunctionalProvider<NetEaseProvider,
-    NetEaseProvider, NetEaseProvider> with $Provider<NetEaseProvider> {
-  NetEaseProviderProvider._()
-      : super(
-          from: null,
-          argument: null,
-          retry: null,
-          name: r'netEaseProviderProvider',
-          isAutoDispose: true,
-          dependencies: null,
-          $allTransitiveDependencies: null,
-        );
-
-  @override
-  String debugGetCreateSourceHash() => _$netEaseProviderHash();
-
-  @$internal
-  @override
-  $ProviderElement<NetEaseProvider> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  NetEaseProvider create(Ref ref) {
-    return netEaseProvider(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(NetEaseProvider value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<NetEaseProvider>(value),
-    );
-  }
-}
-
-String _$netEaseProviderHash() => r'90427079f9d662e7e9c158397989dfc36b9f47ef';
-
 @ProviderFor(LyricsSearch)
 final lyricsSearchProvider = LyricsSearchFamily._();
 

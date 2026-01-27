@@ -3,11 +3,28 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:lyricskit/lyricskit.dart';
 import 'package:rhttp/rhttp.dart';
+import 'package:lyricskit/src/http/http_client_wrapper.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Rhttp.init();
-  runApp(const ProviderScope(child: MyApp()));
+
+  final httpClient = HttpClientWrapper(
+    retryInterceptor: RetryInterceptor(
+      maxRetries: 3,
+      delay: (attempt) => Duration(milliseconds: 500 * (attempt + 1)),
+      beforeRetry: (attempt, request, response, exception) async {
+        return request;
+      },
+    ),
+  );
+
+  runApp(
+    ProviderScope(
+      overrides: [httpClientProvider.overrideWithValue(httpClient)],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {

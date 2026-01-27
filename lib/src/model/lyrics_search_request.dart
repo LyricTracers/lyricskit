@@ -7,7 +7,7 @@ sealed class LyricsSearchRequest with _$LyricsSearchRequest {
   const factory LyricsSearchRequest({
     required SearchTerm searchTerm,
     @Default(0.0) double duration,
-    @Default(5) int limit,
+    @Default(10) int limit,
   }) = _LyricsSearchRequest;
 }
 

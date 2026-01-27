@@ -1,14 +1,9 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../core/lyrics.dart';
 import '../model/lyrics_search_request.dart';
-import '../provider/netease_provider.dart';
+import 'http_providers.dart';
 
 part 'lyrics_providers.g.dart';
-
-@riverpod
-NetEaseProvider netEaseProvider(Ref ref) {
-  return NetEaseProvider();
-}
 
 @riverpod
 class LyricsSearch extends _$LyricsSearch {
