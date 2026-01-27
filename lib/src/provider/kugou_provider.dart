@@ -233,63 +233,17 @@ class KugouProvider implements LyricsProvider {
 
     for (final match in krcLineRegex.allMatches(content)) {
       final timeTagStr = match.group(1)!;
-      final textContent = match.group(3)!;
-
-      final timeTag = (int.tryParse(timeTagStr) ?? 0) / 1000.0;
-
-      var lineContent = '';
-      final inlineTagRegex = RegExp(r'<(\d+),(\d+),0>([^<]*)');
-      for (final m in inlineTagRegex.allMatches(textContent)) {
-        final fragment = m.group(3) ?? '';
-        lineContent += fragment;
-      }
-
-      final line = LyricsLine(
-        content: lineContent,
-        position: timeTag,
-      );
-
-      lines.add(line);
-    }
-
-    if (lines.isEmpty) {
-      return null;
-    }
-
-    return Lyrics(lines: lines, idTags: idTags);
-  }
-}
-
-extension LyricsKugou on Lyrics {
-  static Lyrics? kugouKrcContent(String content) {
-    final idTags = <IDTagKey, String>{};
-    final id3TagRegex = RegExp(r'\[([a-zA-Z0-9_-]+):([^\]]+)\]');
-
-    for (final match in id3TagRegex.allMatches(content)) {
-      final key = match.group(1)?.trim();
-      final value = match.group(2)?.trim();
-      if (key != null && value != null && value.isNotEmpty) {
-        idTags[IDTagKey(key)] = value;
-      }
-    }
-
-    final lines = <LyricsLine>[];
-    final krcLineRegex = RegExp(r'^\[(\d+),(\d+)\](.*)$', multiLine: true);
-
-    for (final match in krcLineRegex.allMatches(content)) {
-      final timeTagStr = match.group(1)!;
       final durationStr = match.group(2)!;
       final textContent = match.group(3)!;
 
       final timeTag = (int.tryParse(timeTagStr) ?? 0) / 1000.0;
-      final duration = (int.tryParse(durationStr) ?? 0) / 1000.0;
 
       var lineContent = '';
       final inlineTagRegex = RegExp(r'<(\d+),(\d+),0>([^<]*)');
       for (final m in inlineTagRegex.allMatches(textContent)) {
-        final t1 = int.tryParse(m.group(1)!) ?? 0;
-        final t2 = int.tryParse(m.group(2)!) ?? 0;
-        final t = (t1 + t2) / 1000.0;
+        // final t1 = int.tryParse(m.group(1)!) ?? 0;
+        // final t2 = int.tryParse(m.group(2)!) ?? 0;
+        // final t = (t1 + t2) / 1000.0;
         final fragment = m.group(3) ?? '';
         lineContent += fragment;
       }
@@ -305,7 +259,6 @@ extension LyricsKugou on Lyrics {
     if (lines.isEmpty) {
       return null;
     }
-
     return Lyrics(lines: lines, idTags: idTags);
   }
 }
