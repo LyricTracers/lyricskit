@@ -6,18 +6,33 @@ import 'http_providers.dart';
 part 'lyrics_providers.g.dart';
 
 @riverpod
-class LyricsSearch extends _$LyricsSearch {
+class CombinedSearch extends _$CombinedSearch {
   @override
   Future<List<Lyrics>> build(LyricsSearchRequest request) async {
-    final provider = ref.read(netEaseProviderProvider);
-    return await provider.searchAllLyrics(request);
-  }
+    final results = <Lyrics>[];
 
-  Future<void> refresh() async {
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(() async {
-      final provider = ref.read(netEaseProviderProvider);
-      return await provider.searchAllLyrics(request);
-    });
+    final netEaseProvider = ref.read(netEaseProviderProvider);
+    final qqMusicProvider = ref.read(qqMusicProviderProvider);
+
+    final futures = <Future<List<Lyrics>>>[
+      netEaseProvider.searchAllLyrics(request),
+      qqMusicProvider.searchAllLyrics(request),
+    ];
+
+    for (final future in futures) {
+      try {
+        final lyrics = await future;
+        if (lyrics.isNotEmpty) {
+          results.addAll(lyrics);
+          if (ref.mounted) {
+            state = AsyncData([...results]);
+          }
+        }
+      } catch (e) {
+        print('搜索出错: $e');
+      }
+    }
+
+    return results;
   }
 }

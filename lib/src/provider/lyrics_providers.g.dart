@@ -9,39 +9,39 @@ part of 'lyrics_providers.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 
-@ProviderFor(LyricsSearch)
-final lyricsSearchProvider = LyricsSearchFamily._();
+@ProviderFor(CombinedSearch)
+final combinedSearchProvider = CombinedSearchFamily._();
 
-final class LyricsSearchProvider
-    extends $AsyncNotifierProvider<LyricsSearch, List<Lyrics>> {
-  LyricsSearchProvider._(
-      {required LyricsSearchFamily super.from,
+final class CombinedSearchProvider
+    extends $AsyncNotifierProvider<CombinedSearch, List<Lyrics>> {
+  CombinedSearchProvider._(
+      {required CombinedSearchFamily super.from,
       required LyricsSearchRequest super.argument})
       : super(
           retry: null,
-          name: r'lyricsSearchProvider',
+          name: r'combinedSearchProvider',
           isAutoDispose: true,
           dependencies: null,
           $allTransitiveDependencies: null,
         );
 
   @override
-  String debugGetCreateSourceHash() => _$lyricsSearchHash();
+  String debugGetCreateSourceHash() => _$combinedSearchHash();
 
   @override
   String toString() {
-    return r'lyricsSearchProvider'
+    return r'combinedSearchProvider'
         ''
         '($argument)';
   }
 
   @$internal
   @override
-  LyricsSearch create() => LyricsSearch();
+  CombinedSearch create() => CombinedSearch();
 
   @override
   bool operator ==(Object other) {
-    return other is LyricsSearchProvider && other.argument == argument;
+    return other is CombinedSearchProvider && other.argument == argument;
   }
 
   @override
@@ -50,31 +50,31 @@ final class LyricsSearchProvider
   }
 }
 
-String _$lyricsSearchHash() => r'512ee685fe37e5337a29863674192db1d7851f5a';
+String _$combinedSearchHash() => r'46609e754a03ee2053d17c12ac50e6a964f952bc';
 
-final class LyricsSearchFamily extends $Family
+final class CombinedSearchFamily extends $Family
     with
-        $ClassFamilyOverride<LyricsSearch, AsyncValue<List<Lyrics>>,
+        $ClassFamilyOverride<CombinedSearch, AsyncValue<List<Lyrics>>,
             List<Lyrics>, FutureOr<List<Lyrics>>, LyricsSearchRequest> {
-  LyricsSearchFamily._()
+  CombinedSearchFamily._()
       : super(
           retry: null,
-          name: r'lyricsSearchProvider',
+          name: r'combinedSearchProvider',
           dependencies: null,
           $allTransitiveDependencies: null,
           isAutoDispose: true,
         );
 
-  LyricsSearchProvider call(
+  CombinedSearchProvider call(
     LyricsSearchRequest request,
   ) =>
-      LyricsSearchProvider._(argument: request, from: this);
+      CombinedSearchProvider._(argument: request, from: this);
 
   @override
-  String toString() => r'lyricsSearchProvider';
+  String toString() => r'combinedSearchProvider';
 }
 
-abstract class _$LyricsSearch extends $AsyncNotifier<List<Lyrics>> {
+abstract class _$CombinedSearch extends $AsyncNotifier<List<Lyrics>> {
   late final _$args = ref.$arg as LyricsSearchRequest;
   LyricsSearchRequest get request => _$args;
 

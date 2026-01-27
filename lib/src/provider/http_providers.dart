@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../http/http_client_wrapper.dart';
 import 'netease_provider.dart';
+import 'qqmusic_provider.dart';
 
 part 'http_providers.g.dart';
 
@@ -12,4 +13,9 @@ HttpClientWrapper httpClient(Ref ref) {
 @riverpod
 NetEaseProvider netEaseProvider(Ref ref) {
   return NetEaseProvider(httpClient: ref.read(httpClientProvider));
+}
+
+@riverpod
+QQMusicProvider qqMusicProvider(Ref ref) {
+  return QQMusicProvider(httpClient: ref.read(httpClientProvider));
 }

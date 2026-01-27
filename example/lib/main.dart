@@ -67,7 +67,7 @@ class LyricsSearchPage extends HookConsumerWidget {
       selectedIndex.value = 0;
 
       try {
-        final lyrics = await ref.read(lyricsSearchProvider(request).future);
+        final lyrics = await ref.read(combinedSearchProvider(request).future);
         lyricsAsync.value = AsyncData(lyrics);
       } catch (e, stack) {
         lyricsAsync.value = AsyncError(e, stack);

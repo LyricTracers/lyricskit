@@ -89,3 +89,43 @@ final class NetEaseProviderProvider extends $FunctionalProvider<NetEaseProvider,
 }
 
 String _$netEaseProviderHash() => r'3c808773e96ff95d3c85de1e9807e8c1fd736c5c';
+
+@ProviderFor(qqMusicProvider)
+final qqMusicProviderProvider = QqMusicProviderProvider._();
+
+final class QqMusicProviderProvider extends $FunctionalProvider<QQMusicProvider,
+    QQMusicProvider, QQMusicProvider> with $Provider<QQMusicProvider> {
+  QqMusicProviderProvider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'qqMusicProviderProvider',
+          isAutoDispose: true,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$qqMusicProviderHash();
+
+  @$internal
+  @override
+  $ProviderElement<QQMusicProvider> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  QQMusicProvider create(Ref ref) {
+    return qqMusicProvider(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(QQMusicProvider value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<QQMusicProvider>(value),
+    );
+  }
+}
+
+String _$qqMusicProviderHash() => r'7a7fe5b32df5da6ec1035e0da79265630b3d54f2';

@@ -9,6 +9,4 @@ enum LyricsService {
   netease,
   qq,
   kugou,
-  gecimi,
-  syair,
 }
