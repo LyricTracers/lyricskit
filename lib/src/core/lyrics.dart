@@ -4,7 +4,7 @@ import 'lyrics_metadata.dart';
 class Lyrics {
   final List<LyricsLine> lines;
   final Map<IDTagKey, String> idTags;
-  final Metadata metadata;
+  Metadata metadata;
 
   Lyrics({
     required this.lines,

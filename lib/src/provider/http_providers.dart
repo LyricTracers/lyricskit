@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../http/http_client_wrapper.dart';
 import 'netease_provider.dart';
 import 'qqmusic_provider.dart';
+import 'kugou_provider.dart';
 
 part 'http_providers.g.dart';
 
@@ -18,4 +19,9 @@ NetEaseProvider netEaseProvider(Ref ref) {
 @riverpod
 QQMusicProvider qqMusicProvider(Ref ref) {
   return QQMusicProvider(httpClient: ref.read(httpClientProvider));
+}
+
+@riverpod
+KugouProvider kugouProvider(Ref ref) {
+  return KugouProvider(httpClient: ref.read(httpClientProvider));
 }

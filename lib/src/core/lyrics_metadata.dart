@@ -7,8 +7,13 @@ class Metadata {
 
   Object? operator [](Key key) => _data[key];
 
+  Metadata copyWith(Map<Key, Object>? data) {
+    return Metadata({..._data, ...?data});
+  }
+
   @override
-  String toString() => _data.entries.map((e) => '[${e.key}:${e.value}]').join('\n');
+  String toString() =>
+      _data.entries.map((e) => '[${e.key}:${e.value}]').join('\n');
 
   double get timeDelay {
     final value = _data[Key.timeDelay];
@@ -35,11 +40,15 @@ class Key {
   static const Key timeDelay = Key('timeDelay');
   static const Key searchRequest = Key('searchRequest');
   static const Key service = Key('service');
+  static const Key length = Key('length');
+  static const Key serviceToken = Key('serviceToken');
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is Key && runtimeType == other.runtimeType && rawValue == other.rawValue;
+      other is Key &&
+          runtimeType == other.runtimeType &&
+          rawValue == other.rawValue;
 
   @override
   int get hashCode => rawValue.hashCode;

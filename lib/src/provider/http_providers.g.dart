@@ -129,3 +129,44 @@ final class QqMusicProviderProvider extends $FunctionalProvider<QQMusicProvider,
 }
 
 String _$qqMusicProviderHash() => r'7a7fe5b32df5da6ec1035e0da79265630b3d54f2';
+
+@ProviderFor(kugouProvider)
+final kugouProviderProvider = KugouProviderProvider._();
+
+final class KugouProviderProvider
+    extends $FunctionalProvider<KugouProvider, KugouProvider, KugouProvider>
+    with $Provider<KugouProvider> {
+  KugouProviderProvider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'kugouProviderProvider',
+          isAutoDispose: true,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$kugouProviderHash();
+
+  @$internal
+  @override
+  $ProviderElement<KugouProvider> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  KugouProvider create(Ref ref) {
+    return kugouProvider(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(KugouProvider value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<KugouProvider>(value),
+    );
+  }
+}
+
+String _$kugouProviderHash() => r'c7365b57ee26e9ead4f06855798fc29d2e993874';
