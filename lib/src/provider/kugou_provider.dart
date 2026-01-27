@@ -67,22 +67,17 @@ class KugouProvider implements LyricsProvider {
     final headers = _buildRequestHeaders();
 
     try {
-      print('酷狗搜索参数: $params');
       final response = await httpClient.get(
         _searchBaseUrl,
         query: params,
         headers: headers,
       );
 
-      print('酷狗搜索响应状态: ${response.statusCode}');
       if (response.statusCode != 200) {
-        print('酷狗搜索响应体: ${response.body}');
         return [];
       }
-
       return _parseSearchResponse(response.body);
     } catch (e) {
-      print('酷狗搜索出错: $e');
       return [];
     }
   }
@@ -107,15 +102,11 @@ class KugouProvider implements LyricsProvider {
   List<Map<String, dynamic>> _parseSearchResponse(String responseBody) {
     try {
       final data = jsonDecode(responseBody);
-      print('酷狗搜索响应数据: $data');
-
       if (data['candidates'] == null) {
         return [];
       }
-
       return List<Map<String, dynamic>>.from(data['candidates']);
     } catch (e) {
-      print('酷狗解析响应出错: $e');
       return [];
     }
   }
@@ -133,22 +124,18 @@ class KugouProvider implements LyricsProvider {
     final headers = _buildRequestHeaders();
 
     try {
-      print('酷狗歌词参数: $params');
       final response = await httpClient.get(
         _lyricsBaseUrl,
         query: params,
         headers: headers,
       );
 
-      print('酷狗歌词响应状态: ${response.statusCode}');
       if (response.statusCode != 200) {
-        print('酷狗歌词响应体: ${response.body}');
         return null;
       }
 
       return _parseLyricsResponse(response.body, result);
     } catch (e) {
-      print('酷狗获取歌词出错: $e');
       return null;
     }
   }
@@ -157,7 +144,6 @@ class KugouProvider implements LyricsProvider {
       String responseBody, Map<String, dynamic> searchResult) {
     try {
       final data = jsonDecode(responseBody);
-      print('酷狗歌词响应数据: $data');
 
       if (data['content'] == null) return null;
 
@@ -192,10 +178,8 @@ class KugouProvider implements LyricsProvider {
         lyrics.metadata = lyrics.metadata.copyWith(metadataData);
       }
 
-      print('酷狗最终返回Lyrics: 行数=${lyrics.lines.length}');
       return lyrics;
     } catch (e) {
-      print('酷狗解析歌词出错: $e');
       return null;
     }
   }
@@ -203,9 +187,7 @@ class KugouProvider implements LyricsProvider {
   String? _decryptKugouKrc(String data) {
     try {
       final krcBytes = base64Decode(data);
-
       if (!_startsWithFlag(krcBytes)) {
-        print('酷狗KRC格式不正确');
         return null;
       }
 
@@ -222,7 +204,6 @@ class KugouProvider implements LyricsProvider {
 
       return utf8.decode(decompressedBytes);
     } catch (e) {
-      print('酷狗解密KRC出错: $e');
       return null;
     }
   }
