@@ -251,6 +251,63 @@ class Lyrics {
     return lyrics;
   }
 
+  static Lyrics? fromKuGouString(String description) {
+    final idTags = _parseIdTags(description);
+
+    final lines = <LyricsLine>[];
+
+    final krcLineRegex = RegExp(r'^\[(\d+),(\d+)\](.*)$', multiLine: true);
+
+    for (final match in krcLineRegex.allMatches(description)) {
+      final timeTagStr = match.group(1)!;
+      final durationStr = match.group(2)!;
+      final textContent = match.group(3)!;
+
+      final timeTag = (int.tryParse(timeTagStr) ?? 0) / 1000.0;
+      final duration = (int.tryParse(durationStr) ?? 0) / 1000.0;
+      print("timeTag:$timeTag, duration:$duration, textContent:$textContent");
+
+      var lineContent = '';
+      final inlineTagRegex = RegExp(r'<(\d+),(\d+),0>([^<]*)');
+      final timeTags = <TimeTag>[TimeTag(index: 0, time: 0)];
+
+      for (final m in inlineTagRegex.allMatches(textContent)) {
+        final t1 = int.tryParse(m.group(1)!) ?? 0;
+        final t2 = int.tryParse(m.group(2)!) ?? 0;
+        final t = (t1 + t2) / 1000.0;
+        final fragment = m.group(3) ?? '';
+        final prevCount = lineContent.length;
+        lineContent += fragment;
+        if (lineContent.length > prevCount) {
+          timeTags.add(TimeTag(index: lineContent.length, time: t));
+        }
+      }
+
+      final attachment = InlineTimeTag(tags: timeTags, duration: duration);
+      final attachments = Attachments(content: {Tag.timetag: attachment});
+
+      final line = LyricsLine(
+        content: lineContent,
+        position: timeTag,
+        attachments: attachments,
+      );
+      lines.add(line);
+      print("line:${line.content}");
+      print("===========");
+    }
+
+    if (lines.isEmpty) {
+      return null;
+    }
+
+    lines.sort((a, b) => a.position.compareTo(b.position));
+
+    final lyrics = Lyrics(lines: lines, idTags: idTags);
+    _parseAttachments(lyrics, description);
+
+    return lyrics;
+  }
+
   String toLrcString() {
     final components = [
       ...idTags.entries.map((e) => '[${e.key.rawValue}:${e.value}]'),

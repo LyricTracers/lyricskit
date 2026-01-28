@@ -154,7 +154,7 @@ class KugouProvider implements LyricsProvider {
       final decryptedContent = _decryptKugouKrc(krcContent);
       if (decryptedContent == null) return null;
 
-      final lyrics = _parseKrcContent(decryptedContent!);
+      final lyrics = Lyrics.fromKuGouString(decryptedContent!);
       if (lyrics == null) return null;
 
       lyrics.idTags[IDTagKey('title')] = searchResult['song']?.toString() ?? '';
@@ -215,64 +215,5 @@ class KugouProvider implements LyricsProvider {
       if (bytes[i] != _flagKey[i]) return false;
     }
     return true;
-  }
-
-  Lyrics? _parseKrcContent(String content) {
-    final idTags = <IDTagKey, String>{};
-    final id3TagRegex = RegExp(r'\[([a-zA-Z0-9_-]+):([^\]]+)\]');
-
-    for (final match in id3TagRegex.allMatches(content)) {
-      final key = match.group(1)?.trim();
-      final value = match.group(2)?.trim();
-      if (key != null && value != null && value.isNotEmpty) {
-        idTags[IDTagKey(key)] = value;
-      }
-    }
-
-    final lines = <LyricsLine>[];
-    final krcLineRegex = RegExp(r'^\[(\d+),(\d+)\](.*)$', multiLine: true);
-
-    for (final match in krcLineRegex.allMatches(content)) {
-      final timeTagStr = match.group(1)!;
-      final durationStr = match.group(2)!;
-      final textContent = match.group(3)!;
-
-      final timeTag = (int.tryParse(timeTagStr) ?? 0) / 1000.0;
-      final duration = (int.tryParse(durationStr) ?? 0) / 1000.0;
-
-      var lineContent = '';
-      final inlineTagRegex = RegExp(r'<(\d+),(\d+),0>([^<]*)');
-      final timeTags = <TimeTag>[TimeTag(index: 0, time: 0)];
-
-      for (final m in inlineTagRegex.allMatches(textContent)) {
-        final t1 = int.tryParse(m.group(1)!) ?? 0;
-        final t2 = int.tryParse(m.group(2)!) ?? 0;
-        final t = (t1 + t2) / 1000.0;
-        final fragment = m.group(3) ?? '';
-        final prevCount = lineContent.length;
-        lineContent += fragment;
-        if (lineContent.length > prevCount) {
-          // print(
-          // '逐字歌词: 片段="$fragment", 索引=${lineContent.length}, 时间=$t秒 (t1=$t1, t2=$t2)');
-          timeTags.add(TimeTag(index: lineContent.length, time: t));
-        }
-      }
-
-      final attachment = InlineTimeTag(tags: timeTags, duration: duration);
-      final attachments = Attachments(content: {Tag.timetag: attachment});
-
-      final line = LyricsLine(
-        content: lineContent,
-        position: timeTag,
-        attachments: attachments,
-      );
-
-      lines.add(line);
-    }
-
-    if (lines.isEmpty) {
-      return null;
-    }
-    return Lyrics(lines: lines, idTags: idTags);
   }
 }
