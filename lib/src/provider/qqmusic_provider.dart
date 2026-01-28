@@ -12,7 +12,7 @@ class QQMusicProvider implements LyricsProvider {
       'https://c.y.qq.com/soso/fcgi-bin/client_search_cp';
   static const String _lyricsBaseUrl =
       'https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg';
-  static const int _defaultSearchOffset = 0;
+
   static const String _sourceName = 'QQ音乐';
 
   final HttpClientWrapper httpClient;
