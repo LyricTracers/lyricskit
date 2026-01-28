@@ -1120,12 +1120,14 @@ List<List<int>> _keySchedule(Uint8List key, int mode) {
     // 计算生成子密钥的索引：加密正序，解密反序
     int togen = (mode == _devrypt) ? (15 - i) : i;
 
-    // 清空当前轮的子密钥
-    for (int j = 0; j < 6; j++) {
-      schedule[togen][j] = 0;
-    }
-
     // 压缩置换：前 24 位来自 C，后 24 位来自 D
+    schedule[togen][0] = 0;
+    schedule[togen][1] = 0;
+    schedule[togen][2] = 0;
+    schedule[togen][3] = 0;
+    schedule[togen][4] = 0;
+    schedule[togen][5] = 0;
+
     for (int j = 0; j < 24; j++) {
       schedule[togen][j ~/ 8] |= _bitnumIntr(c, keyCompression[j], 7 - (j % 8));
     }
@@ -1165,10 +1167,11 @@ List<List<List<int>>> _tripleDesKeySetup(Uint8List key, int mode) {
 
 /// 3DES 分组加/解密：对单个 8 字节块，依次经过三个 DES
 Uint8List _tripleDesCrypt(Uint8List data, List<List<List<int>>> key) {
+  var result = data;
   for (int i = 0; i < 3; i++) {
-    data = _crypt(data, key[i]);
+    result = _crypt(result, key[i]);
   }
-  return data;
+  return result;
 }
 
 Future<String?> qrcDecrypt(
@@ -1197,7 +1200,9 @@ Future<String?> qrcDecrypt(
     final schedule = _tripleDesKeySetup(_qrcKey, _devrypt);
 
     for (int i = 0; i < encryptedBytes.length; i += 8) {
-      data.addAll([..._tripleDesCrypt(encryptedBytes.sublist(i), schedule)]);
+      final block = encryptedBytes.sublist(i, i + 8);
+      final decrypted = _tripleDesCrypt(block, schedule);
+      data.addAll(decrypted);
     }
 
     return utf8.decode(ZLibDecoder().convert(data));
