@@ -170,3 +170,43 @@ final class KugouProviderProvider
 }
 
 String _$kugouProviderHash() => r'c7365b57ee26e9ead4f06855798fc29d2e993874';
+
+@ProviderFor(kugouProviderV2)
+final kugouProviderV2Provider = KugouProviderV2Provider._();
+
+final class KugouProviderV2Provider extends $FunctionalProvider<KugouProviderV2,
+    KugouProviderV2, KugouProviderV2> with $Provider<KugouProviderV2> {
+  KugouProviderV2Provider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'kugouProviderV2Provider',
+          isAutoDispose: true,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$kugouProviderV2Hash();
+
+  @$internal
+  @override
+  $ProviderElement<KugouProviderV2> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  KugouProviderV2 create(Ref ref) {
+    return kugouProviderV2(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(KugouProviderV2 value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<KugouProviderV2>(value),
+    );
+  }
+}
+
+String _$kugouProviderV2Hash() => r'f8dcd17b5fd14887fc46d68a3eb5205f9c8aad95';

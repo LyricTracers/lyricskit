@@ -14,11 +14,13 @@ class CombinedSearch extends _$CombinedSearch {
     final netEaseProvider = ref.read(netEaseProviderProvider);
     final qqMusicProvider = ref.read(qqMusicProviderProvider);
     final kugouProvider = ref.read(kugouProviderProvider);
+    final kugouProviderV2 = ref.read(kugouProviderV2Provider);
 
     final futures = <Future<List<Lyrics>>>[
       netEaseProvider.searchAllLyrics(request),
       qqMusicProvider.searchAllLyrics(request),
       kugouProvider.searchAllLyrics(request),
+      kugouProviderV2.searchAllLyrics(request),
     ];
 
     for (final future in futures) {
