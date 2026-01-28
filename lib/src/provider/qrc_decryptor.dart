@@ -3,9 +3,7 @@
 import 'dart:typed_data';
 import 'dart:convert';
 import 'dart:io';
-
 import 'package:convert/convert.dart';
-import 'package:flutter/cupertino.dart';
 
 const int _encrypt = 1;
 const int _devrypt = 0;
@@ -1185,7 +1183,7 @@ Future<String?> qrcDecrypt(
   } else if (encryptedQrc is Uint8List) {
     encryptedBytes = encryptedQrc;
   } else {
-    debugPrint('未知类型');
+    // debugPrint('未知类型');
     return null;
   }
 
@@ -1204,7 +1202,7 @@ Future<String?> qrcDecrypt(
 
     return utf8.decode(ZLibDecoder().convert(data));
   } catch (e) {
-    debugPrint('解压失败: $e');
+    // debugPrint('解压失败: $e');
     return null;
   }
 }
