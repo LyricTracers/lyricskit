@@ -8,7 +8,6 @@ import 'lyrics_provider.dart';
 class NetEaseProvider implements LyricsProvider {
   static const String _searchBaseUrl = 'http://music.163.com/api/search/pc?';
   static const String _lyricsBaseUrl = 'http://music.163.com/api/song/lyric?';
-  static const int _defaultSearchLimit = 10;
   static const int _defaultSearchOffset = 0;
   static const int _searchTypeSong = 1;
   static const String _sourceName = '网易云音乐';
@@ -19,12 +18,6 @@ class NetEaseProvider implements LyricsProvider {
   NetEaseProvider({required this.httpClient});
 
   @override
-  Future<Lyrics?> searchLyrics(LyricsSearchRequest request) async {
-    final lyricsList = await searchAllLyrics(request);
-    if (lyricsList.isEmpty) return null;
-    return lyricsList.first;
-  }
-
   Future<List<Lyrics>> searchAllLyrics(LyricsSearchRequest request) async {
     final searchResults = await _search(request);
     if (searchResults.isEmpty) return [];

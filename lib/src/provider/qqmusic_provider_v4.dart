@@ -11,7 +11,6 @@ import 'qrc_decryptor.dart';
 
 class QQMusicProviderV4 implements LyricsProvider {
   static const String _searchBaseUrl = 'https://u.y.qq.com/cgi-bin/musicu.fcg';
-  static const String _lyricsBaseUrl = 'https://u.y.qq.com/cgi-bin/musicu.fcg';
 
   static const String _sourceName = 'QQ音乐V4';
 
@@ -28,12 +27,6 @@ class QQMusicProviderV4 implements LyricsProvider {
   }
 
   @override
-  Future<Lyrics?> searchLyrics(LyricsSearchRequest request) async {
-    final lyricsList = await searchAllLyrics(request);
-    if (lyricsList.isEmpty) return null;
-    return lyricsList.first;
-  }
-
   Future<List<Lyrics>> searchAllLyrics(LyricsSearchRequest request) async {
     final searchResults = await _search(request);
     if (searchResults.isEmpty) return [];

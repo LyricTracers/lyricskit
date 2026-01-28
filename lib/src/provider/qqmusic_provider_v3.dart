@@ -20,12 +20,6 @@ class QQMusicProviderV3 implements LyricsProvider {
   QQMusicProviderV3({required this.httpClient});
 
   @override
-  Future<Lyrics?> searchLyrics(LyricsSearchRequest request) async {
-    final lyricsList = await searchAllLyrics(request);
-    if (lyricsList.isEmpty) return null;
-    return lyricsList.first;
-  }
-
   Future<List<Lyrics>> searchAllLyrics(LyricsSearchRequest request) async {
     final searchResults = await _search(request);
     if (searchResults.isEmpty) return [];
