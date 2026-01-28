@@ -43,6 +43,12 @@ class CombinedSearch extends _$CombinedSearch {
     }
 
     if (selectedProviders.isEmpty ||
+        selectedProviders.contains(LyricsProvider.qqMusicV4)) {
+      final qqMusicProviderV4 = ref.read(qqMusicProviderV4Provider);
+      futures.add(qqMusicProviderV4.searchAllLyrics(request));
+    }
+
+    if (selectedProviders.isEmpty ||
         selectedProviders.contains(LyricsProvider.kugou)) {
       final kugouProvider = ref.read(kugouProviderProvider);
       futures.add(kugouProvider.searchAllLyrics(request));

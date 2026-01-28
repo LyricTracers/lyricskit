@@ -4,6 +4,7 @@ import 'netease_provider.dart';
 import 'qqmusic_provider_v1.dart';
 import 'qqmusic_provider_v2.dart';
 import 'qqmusic_provider_v3.dart';
+import 'qqmusic_provider_v4.dart';
 import 'kugou_provider.dart';
 import 'kugou_provider2.dart';
 
@@ -32,6 +33,11 @@ QQMusicProviderV2 qqMusicProviderV2(Ref ref) {
 @riverpod
 QQMusicProviderV3 qqMusicProviderV3(Ref ref) {
   return QQMusicProviderV3(httpClient: ref.read(httpClientProvider));
+}
+
+@riverpod
+QQMusicProviderV4 qqMusicProviderV4(Ref ref) {
+  return QQMusicProviderV4(httpClient: ref.read(httpClientProvider));
 }
 
 @riverpod

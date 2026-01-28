@@ -202,8 +202,8 @@ class Lyrics {
       final timeTagStr = match.group(1)!;
       final durationStr = match.group(2)!;
       final lyricsContentStr = match.group(3)!;
-      // print(
-      // "timeTagStr: $timeTagStr, durationStr: $durationStr, lyricsContentStr: $lyricsContentStr");
+      print(
+          "timeTagStr: $timeTagStr, durationStr: $durationStr, lyricsContentStr: $lyricsContentStr");
       final timeTag = int.tryParse(timeTagStr) ?? 0;
       final duration = int.tryParse(durationStr) ?? 0;
 
@@ -235,8 +235,8 @@ class Lyrics {
         attachments: att,
       );
       lines.add(line);
-      // print("line: ${line.content}");
-      // print("==============");
+      print("line: ${line.content}");
+      print("==============");
     }
 
     if (lines.isEmpty) {
@@ -248,7 +248,7 @@ class Lyrics {
     final lyrics = Lyrics(lines: lines, idTags: idTags);
     _parseAttachments(lyrics, description);
 
-    // print("!!!!!!lyrics end!!!!!!!!!");
+    print("!!!!!!lyrics end!!!!!!!!!");
     return lyrics;
   }
 
@@ -317,7 +317,7 @@ class Lyrics {
     return components.join('\n');
   }
 
-  void merge(Lyrics translation) {
+  void merge(Lyrics translation, {Tag tag = const Tag('tr')}) {
     const mergeTimetagThreshold = 0.02;
     var index = startIndex;
     var transIndex = translation.startIndex;
@@ -332,7 +332,7 @@ class Lyrics {
         if (transStr.isNotEmpty && transStr != '//') {
           final newContent = Map<Tag, LyricsLineAttachment>.from(
               currentLine.attachments.content);
-          newContent[Tag.translation()] = PlainText(transStr);
+          newContent[tag] = PlainText(transStr);
           lines[index] = LyricsLine(
             content: currentLine.content,
             position: currentLine.position,
@@ -350,7 +350,7 @@ class Lyrics {
       }
     }
 
-    final attachmentTags = <Tag>{...metadata.attachmentTags, Tag.translation()};
+    final attachmentTags = <Tag>{...metadata.attachmentTags, tag};
     metadata = metadata.copyWith({Key.attachmentTags: attachmentTags});
   }
 
