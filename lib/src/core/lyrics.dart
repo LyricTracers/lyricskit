@@ -30,7 +30,7 @@ class Lyrics {
 
   Iterator<LyricsLine> get iterator => lines.iterator;
 
-  static Lyrics? fromString(String description, {bool isKLyric = false}) {
+  static Map<IDTagKey, String> _parseIdTags(String description) {
     final idTags = <IDTagKey, String>{};
     final id3TagRegex = RegExp(r'\[([a-zA-Z0-9_-]+):([^\]]+)\]');
 
@@ -41,6 +41,11 @@ class Lyrics {
         idTags[IDTagKey(key)] = value;
       }
     }
+    return idTags;
+  }
+
+  static Lyrics? fromString(String description, {bool isKLyric = false}) {
+    final idTags = _parseIdTags(description);
 
     final lines = <LyricsLine>[];
 
@@ -110,7 +115,12 @@ class Lyrics {
     lines.sort((a, b) => a.position.compareTo(b.position));
 
     final lyrics = Lyrics(lines: lines, idTags: idTags);
+    _parseAttachments(lyrics, description);
 
+    return lyrics;
+  }
+
+  static void _parseAttachments(Lyrics lyrics, String description) {
     final lyricsLineAttachmentRegex =
         RegExp(r'\[(\d+:\d+(?:\.\d+)*)\]([a-zA-Z0-9_-]+):([^\]]*)');
     final attachmentMatches = lyricsLineAttachmentRegex.allMatches(description);
@@ -125,7 +135,7 @@ class Lyrics {
       final attachmentStr = match.group(3) ?? '';
 
       for (final timeTag in timeTags) {
-        final lineIndex = _searchLineInList(lines, timeTag);
+        final lineIndex = _searchLineInList(lyrics.lines, timeTag);
         if (lineIndex != null) {
           final tag = Tag(attachmentTagStr);
           final attachment = _parseAttachment(tag, attachmentStr);
@@ -148,8 +158,6 @@ class Lyrics {
 
     lyrics.metadata =
         lyrics.metadata.copyWith({Key.attachmentTags: attachmentTags});
-
-    return lyrics;
   }
 
   static int? _searchLineInList(List<LyricsLine> lines, double position) {
@@ -185,16 +193,7 @@ class Lyrics {
   }
 
   static Lyrics? fromQQString(String description) {
-    final idTags = <IDTagKey, String>{};
-    final id3TagRegex = RegExp(r'\[([a-zA-Z0-9_-]+):([^\]]+)\]');
-
-    for (final match in id3TagRegex.allMatches(description)) {
-      final key = match.group(1)?.trim();
-      final value = match.group(2)?.trim();
-      if (key != null && value != null && value.isNotEmpty) {
-        idTags[IDTagKey(key)] = value;
-      }
-    }
+    final idTags = _parseIdTags(description);
 
     final lines = <LyricsLine>[];
 
@@ -247,42 +246,7 @@ class Lyrics {
     lines.sort((a, b) => a.position.compareTo(b.position));
 
     final lyrics = Lyrics(lines: lines, idTags: idTags);
-
-    final lyricsLineAttachmentRegex =
-        RegExp(r'\[(\d+:\d+(?:\.\d+)*)\]([a-zA-Z0-9_-]+):([^\]]*)');
-    final attachmentTags = <Tag>{};
-
-    for (final match in lyricsLineAttachmentRegex.allMatches(description)) {
-      final timeTagStr = match.group(1)!;
-      final timeTags = _resolveTimeTag(timeTagStr);
-
-      final attachmentTagStr = match.group(2)!;
-      final attachmentStr = match.group(3) ?? '';
-
-      for (final timeTag in timeTags) {
-        final lineIndex = _searchLineInList(lines, timeTag);
-        if (lineIndex != null) {
-          final tag = Tag(attachmentTagStr);
-          final attachment = _parseAttachment(tag, attachmentStr);
-          if (attachment != null) {
-            final newContent = Map<Tag, LyricsLineAttachment>.from(
-                lyrics.lines[lineIndex].attachments.content);
-            newContent[tag] = attachment;
-            lyrics.lines[lineIndex] = LyricsLine(
-              content: lyrics.lines[lineIndex].content,
-              position: lyrics.lines[lineIndex].position,
-              attachments: Attachments(content: newContent),
-            );
-            lyrics.lines[lineIndex].lyrics = lyrics;
-            lyrics.lines[lineIndex].index = lineIndex;
-          }
-        }
-      }
-      attachmentTags.add(Tag(attachmentTagStr));
-    }
-
-    lyrics.metadata =
-        lyrics.metadata.copyWith({Key.attachmentTags: attachmentTags});
+    _parseAttachments(lyrics, description);
 
     return lyrics;
   }

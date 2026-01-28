@@ -227,8 +227,6 @@ class QQMusicProvider implements LyricsProvider {
 
       return lyrics;
     } catch (e) {
-      print('qrcDecrypted: $qrcDecrypted');
-      print('translateDecrypted: $translateDecrypted');
       print('parse qrc lyrics error: $e');
       return null;
     }
