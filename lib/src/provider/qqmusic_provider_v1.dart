@@ -5,19 +5,18 @@ import '../core/lyrics_metadata.dart';
 import '../model/lyrics_search_request.dart';
 import '../http/http_client_wrapper.dart';
 import 'lyrics_provider.dart';
-import 'qrc_decryptor.dart';
 
-class QQMusicProvider implements LyricsProvider {
+class QQMusicProviderV1 implements LyricsProvider {
   static const String _searchBaseUrl =
       'https://c.y.qq.com/soso/fcgi-bin/client_search_cp';
   static const String _lyricsBaseUrl =
       'https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg';
 
-  static const String _sourceName = 'QQ音乐';
+  static const String _sourceName = 'QQ音乐V1';
 
   final HttpClientWrapper httpClient;
 
-  QQMusicProvider({required this.httpClient});
+  QQMusicProviderV1({required this.httpClient});
 
   @override
   Future<Lyrics?> searchLyrics(LyricsSearchRequest request) async {
@@ -31,22 +30,10 @@ class QQMusicProvider implements LyricsProvider {
     if (searchResults.isEmpty) return [];
     final lyricsList = <Lyrics>[];
     for (final result in searchResults) {
-      final lyrics2 = await _fetchLyrics3('${result['songid']}');
-      if (lyrics2 != null) {
-        _setLyricsMetadata(lyrics2, result);
-        lyricsList.add(lyrics2);
-      } else {
-        final lyrics = await _fetchLyrics(result['songmid'] as String);
-        if (lyrics != null) {
-          _setLyricsMetadata(lyrics, result);
-          lyricsList.add(lyrics);
-        }
-      }
-      final Lyrics3 = await _fetchLyrics2(
-          '${result['songid']}', result['songmid'] as String);
-      if (Lyrics3 != null) {
-        _setLyricsMetadata(Lyrics3, result);
-        lyricsList.add(Lyrics3);
+      final lyrics = await _fetchLyrics(result['songmid'] as String);
+      if (lyrics != null) {
+        _setLyricsMetadata(lyrics, result);
+        lyricsList.add(lyrics);
       }
     }
 
@@ -141,145 +128,6 @@ class QQMusicProvider implements LyricsProvider {
     }
 
     return List<Map<String, dynamic>>.from(data['data']['song']['list']);
-  }
-
-  Future<Lyrics?> _fetchLyrics3(String musicid) async {
-    final params = <String, String>{
-      'version': '15',
-      'miniversion': '82',
-      'lrctype': '4',
-      'musicid': musicid,
-    };
-
-    final headers = _buildRequestHeaders();
-    final response = await httpClient.get(
-      'https://c.y.qq.com/qqmusic/fcgi-bin/lyric_download.fcg',
-      query: params,
-      headers: headers,
-    );
-
-    if (response.statusCode != 200) return null;
-
-    return _parseLyricsResponse3(response.body);
-  }
-
-  Future<Lyrics?> _parseLyricsResponse3(String responseBody) async {
-    final regex = RegExp(r'CDATA\[(\S+)]]'); //CDATA\[(\S+?)\]\]
-    final List<String> extracted = regex
-        .allMatches(responseBody)
-        .map((m) => m.group(1))
-        .whereType<String>()
-        .toList();
-
-    final String? encryptedOriginal =
-        extracted.isNotEmpty ? extracted[0] : null;
-    final String? encryptedTranslate =
-        extracted.length > 1 ? extracted[1] : null;
-
-    String? qrcDecrypted;
-    String? translateDecrypted;
-
-    if (encryptedOriginal != null && encryptedOriginal.isNotEmpty) {
-      try {
-        qrcDecrypted =
-            await qrcDecrypt(encryptedQrc: encryptedOriginal, isLocal: false);
-      } catch (e) {
-        print('qrcDecrypt original error: $e');
-        qrcDecrypted = null;
-      }
-    }
-
-    if (encryptedTranslate != null && encryptedTranslate.isNotEmpty) {
-      try {
-        translateDecrypted =
-            await qrcDecrypt(encryptedQrc: encryptedTranslate, isLocal: false);
-      } catch (e) {
-        print('qrcDecrypt translate error: $e');
-        translateDecrypted = null;
-      }
-    }
-
-    if (qrcDecrypted == null || qrcDecrypted.isEmpty) return null;
-
-    return _parseQrcLyrics(qrcDecrypted, translateDecrypted);
-  }
-
-  Lyrics? _parseQrcLyrics(String qrcDecrypted, String? translateDecrypted) {
-    try {
-      final lyricContentRegex = RegExp(r'LyricContent="([^"]*)"');
-      final match = lyricContentRegex.firstMatch(qrcDecrypted);
-      if (match == null) return null;
-
-      final lyricContent = match.group(1);
-      if (lyricContent == null || lyricContent.isEmpty) return null;
-
-      final lyrics = Lyrics.fromQQString(lyricContent);
-      if (lyrics == null) return null;
-
-      if (translateDecrypted != null && translateDecrypted.isNotEmpty) {
-        try {
-          final transLrc = Lyrics.fromString(translateDecrypted);
-          if (transLrc != null) {
-            lyrics.merge(transLrc);
-          }
-        } catch (e) {
-          print('parse translate error: $e');
-        }
-      }
-
-      return lyrics;
-    } catch (e) {
-      print('parse qrc lyrics error: $e');
-      return null;
-    }
-  }
-
-  Future<Lyrics?> _fetchLyrics2(String songId, String songMid) async {
-    final data = <String, String>{
-      "nobase64": "1",
-      "format": 'json',
-      "musicid": songId,
-      "songmid": songMid,
-    };
-    final headers = _buildRequestHeaders();
-    final response = await httpClient.get(
-      "https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg",
-      query: data,
-      headers: headers,
-    );
-
-    if (response.statusCode != 200) return null;
-
-    return _parseLyricsResponse2(response.body);
-  }
-
-  Lyrics? _parseLyricsResponse2(String responseBody) {
-    try {
-      final data = jsonDecode(responseBody);
-
-      if (data['retcode'] != 0 || data['code'] != 0) return null;
-
-      final lyricContent = data['lyric'] as String?;
-      if (lyricContent == null || lyricContent.isEmpty) return null;
-
-      final lyrics = Lyrics.fromString(lyricContent);
-      if (lyrics == null) return null;
-
-      if (data['trans'] != null && data['trans'].toString().isNotEmpty) {
-        final transContent = data['trans'] as String;
-        if (transContent.isNotEmpty) {
-          final transLrc = Lyrics.fromString(transContent);
-          if (transLrc != null) {
-            lyrics.merge(transLrc);
-          }
-        }
-      }
-
-      return lyrics;
-    } catch (e) {
-      print('parse lyrics response 2 error: $e');
-      return null;
-    }
   }
 
   Future<Lyrics?> _fetchLyrics(String songmid) async {

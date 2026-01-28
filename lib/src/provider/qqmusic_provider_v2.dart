@@ -1,0 +1,181 @@
+import 'dart:convert';
+import 'package:rhttp/rhttp.dart';
+import '../core/lyrics.dart';
+import '../core/lyrics_metadata.dart';
+import '../model/lyrics_search_request.dart';
+import '../http/http_client_wrapper.dart';
+import 'lyrics_provider.dart';
+
+class QQMusicProviderV2 implements LyricsProvider {
+  static const String _searchBaseUrl =
+      'https://c.y.qq.com/soso/fcgi-bin/client_search_cp';
+  static const String _lyricsBaseUrl =
+      'https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg';
+
+  static const String _sourceName = 'QQ音乐V2';
+
+  final HttpClientWrapper httpClient;
+
+  QQMusicProviderV2({required this.httpClient});
+
+  @override
+  Future<Lyrics?> searchLyrics(LyricsSearchRequest request) async {
+    final lyricsList = await searchAllLyrics(request);
+    if (lyricsList.isEmpty) return null;
+    return lyricsList.first;
+  }
+
+  Future<List<Lyrics>> searchAllLyrics(LyricsSearchRequest request) async {
+    final searchResults = await _search(request);
+    if (searchResults.isEmpty) return [];
+    final lyricsList = <Lyrics>[];
+    for (final result in searchResults) {
+      final lyrics = await _fetchLyrics(
+          '${result['songid']}', result['songmid'] as String);
+      if (lyrics != null) {
+        _setLyricsMetadata(lyrics, result);
+        lyricsList.add(lyrics);
+      }
+    }
+
+    return lyricsList;
+  }
+
+  void _setLyricsMetadata(Lyrics lyrics, Map<String, dynamic> result) {
+    lyrics.idTags[IDTagKey('title')] = result['songname'];
+
+    if (result['singer'] != null && (result['singer'] as List).isNotEmpty) {
+      lyrics.idTags[IDTagKey('artist')] =
+          (result['singer'] as List).first['name'];
+    }
+
+    if (result['albumname'] != null) {
+      lyrics.idTags[IDTagKey('album')] = result['albumname'];
+    }
+
+    lyrics.idTags[IDTagKey('source')] = _sourceName;
+
+    if (result['interval'] != null) {
+      final interval =
+          double.tryParse(result['interval']?.toString() ?? '0') ?? 0.0;
+      lyrics.idTags[IDTagKey('length')] = interval.toString();
+    }
+
+    if (result['songmid'] != null) {
+      final songmid = result['songmid']?.toString() ?? '';
+      lyrics.metadata = lyrics.metadata.copyWith({Key.serviceToken: songmid});
+    }
+
+    if (result['songmid'] != null) {
+      final songmid = int.tryParse(result['songmid']!.toString()) ?? 0;
+      final artworkURL =
+          'http://imgcache.qq.com/music/photo/album/${songmid % 100}/$songmid.jpg';
+      lyrics.metadata = lyrics.metadata.copyWith({Key.artworkURL: artworkURL});
+    }
+
+    lyrics.idTags.remove(IDTagKey('qqMusicKana'));
+  }
+
+  Future<List<Map<String, dynamic>>> _search(
+    LyricsSearchRequest request,
+  ) async {
+    final params = _buildSearchParams(request);
+    final headers = _buildRequestHeaders();
+
+    try {
+      final response = await httpClient.get(
+        _searchBaseUrl,
+        query: params,
+        headers: headers,
+      );
+
+      if (response.statusCode != 200) return [];
+
+      return _parseSearchResponse(response.body);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  Map<String, String> _buildSearchParams(LyricsSearchRequest request) {
+    return {
+      'w': request.searchTerm.searchKeyword,
+      'format': 'json',
+    };
+  }
+
+  HttpHeaders _buildRequestHeaders() {
+    return HttpHeaders.rawMap({
+      'Referer': 'y.qq.com/portal/player.html',
+      'User-Agent':
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.4 Safari/605.1.15',
+    });
+  }
+
+  List<Map<String, dynamic>> _parseSearchResponse(String responseBody) {
+    String jsonBody;
+
+    if (responseBody.startsWith('MusicJsonCallback(') &&
+        responseBody.endsWith(')')) {
+      jsonBody = responseBody.substring(9, responseBody.length - 1);
+    } else {
+      jsonBody = responseBody;
+    }
+
+    final data = jsonDecode(jsonBody);
+
+    if (data['data'] == null || data['data']['song'] == null) {
+      return [];
+    }
+
+    return List<Map<String, dynamic>>.from(data['data']['song']['list']);
+  }
+
+  Future<Lyrics?> _fetchLyrics(String songId, String songMid) async {
+    final data = <String, String>{
+      "nobase64": "1",
+      "format": 'json',
+      "musicid": songId,
+      "songmid": songMid,
+    };
+    final headers = _buildRequestHeaders();
+    final response = await httpClient.get(
+      _lyricsBaseUrl,
+      query: data,
+      headers: headers,
+    );
+
+    if (response.statusCode != 200) return null;
+
+    return _parseLyricsResponse(response.body);
+  }
+
+  Lyrics? _parseLyricsResponse(String responseBody) {
+    try {
+      final data = jsonDecode(responseBody);
+
+      if (data['retcode'] != 0 || data['code'] != 0) return null;
+
+      final lyricContent = data['lyric'] as String?;
+      if (lyricContent == null || lyricContent.isEmpty) return null;
+
+      final lyrics = Lyrics.fromString(lyricContent);
+      if (lyrics == null) return null;
+
+      if (data['trans'] != null && data['trans'].toString().isNotEmpty) {
+        final transContent = data['trans'] as String;
+        if (transContent.isNotEmpty) {
+          final transLrc = Lyrics.fromString(transContent);
+          if (transLrc != null) {
+            lyrics.merge(transLrc);
+          }
+        }
+      }
+
+      return lyrics;
+    } catch (e) {
+      print('parse lyrics response error: $e');
+      return null;
+    }
+  }
+}

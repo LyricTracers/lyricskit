@@ -3,8 +3,6 @@ import 'dart:typed_data';
 import 'package:archive_gbk/archive.dart';
 import 'package:rhttp/rhttp.dart';
 import '../core/lyrics.dart';
-import '../core/lyrics_line.dart';
-import '../core/lyrics_line_attachment.dart';
 import '../core/lyrics_metadata.dart';
 import '../model/lyrics_search_request.dart';
 import '../http/http_client_wrapper.dart';
@@ -13,7 +11,7 @@ import 'lyrics_provider.dart';
 class KugouProvider implements LyricsProvider {
   static const String _searchBaseUrl = 'http://lyrics.kugou.com/search';
   static const String _lyricsBaseUrl = 'http://lyrics.kugou.com/download';
-  static const String _sourceName = '酷狗音乐';
+  static const String _sourceName = '酷狗音乐V1';
 
   static const List<int> _decodeKey = [
     64,

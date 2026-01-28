@@ -25,9 +25,21 @@ class CombinedSearch extends _$CombinedSearch {
     }
 
     if (selectedProviders.isEmpty ||
-        selectedProviders.contains(LyricsProvider.qqMusic)) {
-      final qqMusicProvider = ref.read(qqMusicProviderProvider);
-      futures.add(qqMusicProvider.searchAllLyrics(request));
+        selectedProviders.contains(LyricsProvider.qqMusicV1)) {
+      final qqMusicProviderV1 = ref.read(qqMusicProviderV1Provider);
+      futures.add(qqMusicProviderV1.searchAllLyrics(request));
+    }
+
+    if (selectedProviders.isEmpty ||
+        selectedProviders.contains(LyricsProvider.qqMusicV2)) {
+      final qqMusicProviderV2 = ref.read(qqMusicProviderV2Provider);
+      futures.add(qqMusicProviderV2.searchAllLyrics(request));
+    }
+
+    if (selectedProviders.isEmpty ||
+        selectedProviders.contains(LyricsProvider.qqMusicV3)) {
+      final qqMusicProviderV3 = ref.read(qqMusicProviderV3Provider);
+      futures.add(qqMusicProviderV3.searchAllLyrics(request));
     }
 
     if (selectedProviders.isEmpty ||

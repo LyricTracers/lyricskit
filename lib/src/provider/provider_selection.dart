@@ -4,8 +4,10 @@ part 'provider_selection.g.dart';
 
 enum LyricsProvider {
   netEase('网易云音乐'),
-  qqMusic('QQ音乐'),
-  kugou('酷狗音乐'),
+  qqMusicV1('QQ音乐V1'),
+  qqMusicV2('QQ音乐V2'),
+  qqMusicV3('QQ音乐V3'),
+  kugou('酷狗音乐V1'),
   kugouV2('酷狗音乐V2');
 
   final String displayName;

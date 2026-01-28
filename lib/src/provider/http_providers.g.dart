@@ -90,45 +90,134 @@ final class NetEaseProviderProvider extends $FunctionalProvider<NetEaseProvider,
 
 String _$netEaseProviderHash() => r'3c808773e96ff95d3c85de1e9807e8c1fd736c5c';
 
-@ProviderFor(qqMusicProvider)
-final qqMusicProviderProvider = QqMusicProviderProvider._();
+@ProviderFor(qqMusicProviderV1)
+final qqMusicProviderV1Provider = QqMusicProviderV1Provider._();
 
-final class QqMusicProviderProvider extends $FunctionalProvider<QQMusicProvider,
-    QQMusicProvider, QQMusicProvider> with $Provider<QQMusicProvider> {
-  QqMusicProviderProvider._()
+final class QqMusicProviderV1Provider extends $FunctionalProvider<
+    QQMusicProviderV1,
+    QQMusicProviderV1,
+    QQMusicProviderV1> with $Provider<QQMusicProviderV1> {
+  QqMusicProviderV1Provider._()
       : super(
           from: null,
           argument: null,
           retry: null,
-          name: r'qqMusicProviderProvider',
+          name: r'qqMusicProviderV1Provider',
           isAutoDispose: true,
           dependencies: null,
           $allTransitiveDependencies: null,
         );
 
   @override
-  String debugGetCreateSourceHash() => _$qqMusicProviderHash();
+  String debugGetCreateSourceHash() => _$qqMusicProviderV1Hash();
 
   @$internal
   @override
-  $ProviderElement<QQMusicProvider> $createElement($ProviderPointer pointer) =>
+  $ProviderElement<QQMusicProviderV1> $createElement(
+          $ProviderPointer pointer) =>
       $ProviderElement(pointer);
 
   @override
-  QQMusicProvider create(Ref ref) {
-    return qqMusicProvider(ref);
+  QQMusicProviderV1 create(Ref ref) {
+    return qqMusicProviderV1(ref);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(QQMusicProvider value) {
+  Override overrideWithValue(QQMusicProviderV1 value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<QQMusicProvider>(value),
+      providerOverride: $SyncValueProvider<QQMusicProviderV1>(value),
     );
   }
 }
 
-String _$qqMusicProviderHash() => r'7a7fe5b32df5da6ec1035e0da79265630b3d54f2';
+String _$qqMusicProviderV1Hash() => r'b69d23e5da8eba2c769c742f2701ea7bcba54f67';
+
+@ProviderFor(qqMusicProviderV2)
+final qqMusicProviderV2Provider = QqMusicProviderV2Provider._();
+
+final class QqMusicProviderV2Provider extends $FunctionalProvider<
+    QQMusicProviderV2,
+    QQMusicProviderV2,
+    QQMusicProviderV2> with $Provider<QQMusicProviderV2> {
+  QqMusicProviderV2Provider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'qqMusicProviderV2Provider',
+          isAutoDispose: true,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$qqMusicProviderV2Hash();
+
+  @$internal
+  @override
+  $ProviderElement<QQMusicProviderV2> $createElement(
+          $ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  QQMusicProviderV2 create(Ref ref) {
+    return qqMusicProviderV2(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(QQMusicProviderV2 value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<QQMusicProviderV2>(value),
+    );
+  }
+}
+
+String _$qqMusicProviderV2Hash() => r'44f05280abefa4a4ceddabeb4dbf561909d1b9ac';
+
+@ProviderFor(qqMusicProviderV3)
+final qqMusicProviderV3Provider = QqMusicProviderV3Provider._();
+
+final class QqMusicProviderV3Provider extends $FunctionalProvider<
+    QQMusicProviderV3,
+    QQMusicProviderV3,
+    QQMusicProviderV3> with $Provider<QQMusicProviderV3> {
+  QqMusicProviderV3Provider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'qqMusicProviderV3Provider',
+          isAutoDispose: true,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$qqMusicProviderV3Hash();
+
+  @$internal
+  @override
+  $ProviderElement<QQMusicProviderV3> $createElement(
+          $ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  QQMusicProviderV3 create(Ref ref) {
+    return qqMusicProviderV3(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(QQMusicProviderV3 value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<QQMusicProviderV3>(value),
+    );
+  }
+}
+
+String _$qqMusicProviderV3Hash() => r'16057a7ac201da24852c409d7c2a9cbe7ef7cb40';
 
 @ProviderFor(kugouProvider)
 final kugouProviderProvider = KugouProviderProvider._();

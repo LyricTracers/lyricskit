@@ -11,7 +11,7 @@ import '../http/http_client_wrapper.dart';
 import 'lyrics_provider.dart';
 
 class KugouProviderV2 implements LyricsProvider {
-  static const String _sourceName = '酷狗音乐';
+  static const String _sourceName = '酷狗音乐V2';
   static const String _searchBaseUrl =
       'http://complexsearch.kugou.com/v2/search/song';
   static const String _lyricsSearchBaseUrl =
