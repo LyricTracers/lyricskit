@@ -42,6 +42,12 @@ class QQMusicProvider implements LyricsProvider {
           lyricsList.add(lyrics);
         }
       }
+      final Lyrics3 = await _fetchLyrics2(
+          '${result['songid']}', result['songmid'] as String);
+      if (Lyrics3 != null) {
+        _setLyricsMetadata(Lyrics3, result);
+        lyricsList.add(Lyrics3);
+      }
     }
 
     return lyricsList;
@@ -243,8 +249,37 @@ class QQMusicProvider implements LyricsProvider {
     );
 
     if (response.statusCode != 200) return null;
-    print(response.body);
-    return null;
+
+    return _parseLyricsResponse2(response.body);
+  }
+
+  Lyrics? _parseLyricsResponse2(String responseBody) {
+    try {
+      final data = jsonDecode(responseBody);
+
+      if (data['retcode'] != 0 || data['code'] != 0) return null;
+
+      final lyricContent = data['lyric'] as String?;
+      if (lyricContent == null || lyricContent.isEmpty) return null;
+
+      final lyrics = Lyrics.fromString(lyricContent);
+      if (lyrics == null) return null;
+
+      if (data['trans'] != null && data['trans'].toString().isNotEmpty) {
+        final transContent = data['trans'] as String;
+        if (transContent.isNotEmpty) {
+          final transLrc = Lyrics.fromString(transContent);
+          if (transLrc != null) {
+            lyrics.merge(transLrc);
+          }
+        }
+      }
+
+      return lyrics;
+    } catch (e) {
+      print('parse lyrics response 2 error: $e');
+      return null;
+    }
   }
 
   Future<Lyrics?> _fetchLyrics(String songmid) async {
