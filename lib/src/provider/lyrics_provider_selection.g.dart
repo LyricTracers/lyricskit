@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'provider_selection.dart';
+part of 'lyrics_provider_selection.dart';
 
 // **************************************************************************
 // RiverpodGenerator
@@ -12,8 +12,8 @@ part of 'provider_selection.dart';
 @ProviderFor(LyricsProviderSelection)
 final lyricsProviderSelectionProvider = LyricsProviderSelectionProvider._();
 
-final class LyricsProviderSelectionProvider
-    extends $NotifierProvider<LyricsProviderSelection, Set<LyricsProvider>> {
+final class LyricsProviderSelectionProvider extends $NotifierProvider<
+    LyricsProviderSelection, Set<LyricsProviderType>> {
   LyricsProviderSelectionProvider._()
       : super(
           from: null,
@@ -33,10 +33,10 @@ final class LyricsProviderSelectionProvider
   LyricsProviderSelection create() => LyricsProviderSelection();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(Set<LyricsProvider> value) {
+  Override overrideWithValue(Set<LyricsProviderType> value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<Set<LyricsProvider>>(value),
+      providerOverride: $SyncValueProvider<Set<LyricsProviderType>>(value),
     );
   }
 }
@@ -45,15 +45,16 @@ String _$lyricsProviderSelectionHash() =>
     r'c047dd46addffa7d07b92cab383e29a23bb08652';
 
 abstract class _$LyricsProviderSelection
-    extends $Notifier<Set<LyricsProvider>> {
-  Set<LyricsProvider> build();
+    extends $Notifier<Set<LyricsProviderType>> {
+  Set<LyricsProviderType> build();
   @$mustCallSuper
   @override
   void runBuild() {
-    final ref = this.ref as $Ref<Set<LyricsProvider>, Set<LyricsProvider>>;
+    final ref =
+        this.ref as $Ref<Set<LyricsProviderType>, Set<LyricsProviderType>>;
     final element = ref.element as $ClassProviderElement<
-        AnyNotifier<Set<LyricsProvider>, Set<LyricsProvider>>,
-        Set<LyricsProvider>,
+        AnyNotifier<Set<LyricsProviderType>, Set<LyricsProviderType>>,
+        Set<LyricsProviderType>,
         Object?,
         Object?>;
     element.handleCreate(ref, build);

@@ -2,7 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../core/lyrics.dart';
 import '../model/lyrics_search_request.dart';
 import 'http_providers.dart';
-import 'provider_selection.dart';
+import 'lyrics_provider_selection.dart';
 
 part 'lyrics_providers.g.dart';
 
@@ -19,43 +19,43 @@ class CombinedSearch extends _$CombinedSearch {
     final futures = <Future<List<Lyrics>>>[];
 
     if (selectedProviders.isEmpty ||
-        selectedProviders.contains(LyricsProvider.netEase)) {
+        selectedProviders.contains(LyricsProviderType.netEase)) {
       final netEaseProvider = ref.read(netEaseProviderProvider);
       futures.add(netEaseProvider.searchAllLyrics(request));
     }
 
     if (selectedProviders.isEmpty ||
-        selectedProviders.contains(LyricsProvider.qqMusicV1)) {
+        selectedProviders.contains(LyricsProviderType.qqMusicV1)) {
       final qqMusicProviderV1 = ref.read(qqMusicProviderV1Provider);
       futures.add(qqMusicProviderV1.searchAllLyrics(request));
     }
 
     if (selectedProviders.isEmpty ||
-        selectedProviders.contains(LyricsProvider.qqMusicV2)) {
+        selectedProviders.contains(LyricsProviderType.qqMusicV2)) {
       final qqMusicProviderV2 = ref.read(qqMusicProviderV2Provider);
       futures.add(qqMusicProviderV2.searchAllLyrics(request));
     }
 
     if (selectedProviders.isEmpty ||
-        selectedProviders.contains(LyricsProvider.qqMusicV3)) {
+        selectedProviders.contains(LyricsProviderType.qqMusicV3)) {
       final qqMusicProviderV3 = ref.read(qqMusicProviderV3Provider);
       futures.add(qqMusicProviderV3.searchAllLyrics(request));
     }
 
     if (selectedProviders.isEmpty ||
-        selectedProviders.contains(LyricsProvider.qqMusicV4)) {
+        selectedProviders.contains(LyricsProviderType.qqMusicV4)) {
       final qqMusicProviderV4 = ref.read(qqMusicProviderV4Provider);
       futures.add(qqMusicProviderV4.searchAllLyrics(request));
     }
 
     if (selectedProviders.isEmpty ||
-        selectedProviders.contains(LyricsProvider.kugou)) {
+        selectedProviders.contains(LyricsProviderType.kugou)) {
       final kugouProvider = ref.read(kugouProviderProvider);
       futures.add(kugouProvider.searchAllLyrics(request));
     }
 
     if (selectedProviders.isEmpty ||
-        selectedProviders.contains(LyricsProvider.kugouV2)) {
+        selectedProviders.contains(LyricsProviderType.kugouV2)) {
       final kugouProviderV2 = ref.read(kugouProviderV2Provider);
       futures.add(kugouProviderV2.searchAllLyrics(request));
     }

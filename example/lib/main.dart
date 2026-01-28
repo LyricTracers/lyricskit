@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:lyricskit/lyricskit.dart';
-import 'package:lyricskit/src/provider/provider_selection.dart' as ps;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -166,9 +165,9 @@ class _ProviderSelector extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final providerSelection = ref.watch(
-      ps.lyricsProviderSelectionProvider.notifier,
+      lyricsProviderSelectionProvider.notifier,
     );
-    final selectedProviders = ref.watch(ps.lyricsProviderSelectionProvider);
+    final selectedProviders = ref.watch(lyricsProviderSelectionProvider);
 
     return Card(
       child: Padding(
@@ -198,7 +197,7 @@ class _ProviderSelector extends ConsumerWidget {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: ps.LyricsProvider.values.map((provider) {
+              children: LyricsProviderType.values.map((provider) {
                 final isSelected = selectedProviders.contains(provider);
                 return FilterChip(
                   label: Text(provider.displayName),

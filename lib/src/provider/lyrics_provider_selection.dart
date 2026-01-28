@@ -1,8 +1,8 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-part 'provider_selection.g.dart';
+part 'lyrics_provider_selection.g.dart';
 
-enum LyricsProvider {
+enum LyricsProviderType {
   netEase('网易云音乐'),
   qqMusicV1('QQ音乐V1'),
   qqMusicV2('QQ音乐V2'),
@@ -12,17 +12,17 @@ enum LyricsProvider {
   kugouV2('酷狗音乐V2');
 
   final String displayName;
-  const LyricsProvider(this.displayName);
+  const LyricsProviderType(this.displayName);
 }
 
 @riverpod
 class LyricsProviderSelection extends _$LyricsProviderSelection {
   @override
-  Set<LyricsProvider> build() {
+  Set<LyricsProviderType> build() {
     return {};
   }
 
-  void toggleProvider(LyricsProvider provider) {
+  void toggleProvider(LyricsProviderType provider) {
     if (state.contains(provider)) {
       state = state.where((p) => p != provider).toSet();
     } else {
@@ -35,10 +35,10 @@ class LyricsProviderSelection extends _$LyricsProviderSelection {
   }
 
   void selectAll() {
-    state = LyricsProvider.values.toSet();
+    state = LyricsProviderType.values.toSet();
   }
 
-  bool isSelected(LyricsProvider provider) {
+  bool isSelected(LyricsProviderType provider) {
     return state.contains(provider);
   }
 
