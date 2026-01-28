@@ -52,10 +52,6 @@ class LyricsSearchPage extends HookConsumerWidget {
     final lyricsAsync = useState<AsyncValue<List<Lyrics>>>(const AsyncData([]));
     final selectedIndex = useState<int>(0);
     final showInlineTimeTag = useState<bool>(false);
-    final selectedProviders = ref.watch(ps.lyricsProviderSelectionProvider);
-    final providerSelection = ref.read(
-      ps.lyricsProviderSelectionProvider.notifier,
-    );
 
     final search = useCallback(() async {
       final title = titleController.text.trim();
@@ -88,10 +84,7 @@ class LyricsSearchPage extends HookConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _ProviderSelector(
-              selectedProviders: selectedProviders,
-              providerSelection: providerSelection,
-            ),
+            _ProviderSelector(),
             const SizedBox(height: 16),
             _SearchForm(
               titleController: titleController,
@@ -169,17 +162,14 @@ class _SearchForm extends StatelessWidget {
   }
 }
 
-class _ProviderSelector extends StatelessWidget {
-  final Set<ps.LyricsProvider> selectedProviders;
-  final ps.LyricsProviderSelection providerSelection;
-
-  const _ProviderSelector({
-    required this.selectedProviders,
-    required this.providerSelection,
-  });
-
+class _ProviderSelector extends ConsumerWidget {
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final providerSelection = ref.watch(
+      ps.lyricsProviderSelectionProvider.notifier,
+    );
+    final selectedProviders = ref.watch(ps.lyricsProviderSelectionProvider);
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16.0),
