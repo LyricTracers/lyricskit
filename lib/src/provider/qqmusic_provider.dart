@@ -1,10 +1,6 @@
 import 'dart:convert';
-import 'dart:math';
 import 'package:rhttp/rhttp.dart';
-import 'package:xml/xml.dart';
 import '../core/lyrics.dart';
-import '../core/lyrics_line.dart';
-import '../core/lyrics_line_attachment.dart';
 import '../core/lyrics_metadata.dart';
 import '../model/lyrics_search_request.dart';
 import '../http/http_client_wrapper.dart';
