@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../core/lyrics.dart';
 import '../model/lyrics_search_request.dart';
 import 'http_providers.dart';
+import 'provider_selection.dart';
 
 part 'lyrics_providers.g.dart';
 
@@ -11,17 +12,35 @@ class CombinedSearch extends _$CombinedSearch {
   Future<List<Lyrics>> build(LyricsSearchRequest request) async {
     final results = <Lyrics>[];
 
-    final netEaseProvider = ref.read(netEaseProviderProvider);
-    final qqMusicProvider = ref.read(qqMusicProviderProvider);
-    final kugouProvider = ref.read(kugouProviderProvider);
-    final kugouProviderV2 = ref.read(kugouProviderV2Provider);
+    final providerSelection =
+        ref.read(lyricsProviderSelectionProvider.notifier);
+    final selectedProviders = providerSelection.state;
 
-    final futures = <Future<List<Lyrics>>>[
-      netEaseProvider.searchAllLyrics(request),
-      qqMusicProvider.searchAllLyrics(request),
-      kugouProvider.searchAllLyrics(request),
-      kugouProviderV2.searchAllLyrics(request),
-    ];
+    final futures = <Future<List<Lyrics>>>[];
+
+    if (selectedProviders.isEmpty ||
+        selectedProviders.contains(LyricsProvider.netEase)) {
+      final netEaseProvider = ref.read(netEaseProviderProvider);
+      futures.add(netEaseProvider.searchAllLyrics(request));
+    }
+
+    if (selectedProviders.isEmpty ||
+        selectedProviders.contains(LyricsProvider.qqMusic)) {
+      final qqMusicProvider = ref.read(qqMusicProviderProvider);
+      futures.add(qqMusicProvider.searchAllLyrics(request));
+    }
+
+    if (selectedProviders.isEmpty ||
+        selectedProviders.contains(LyricsProvider.kugou)) {
+      final kugouProvider = ref.read(kugouProviderProvider);
+      futures.add(kugouProvider.searchAllLyrics(request));
+    }
+
+    if (selectedProviders.isEmpty ||
+        selectedProviders.contains(LyricsProvider.kugouV2)) {
+      final kugouProviderV2 = ref.read(kugouProviderV2Provider);
+      futures.add(kugouProviderV2.searchAllLyrics(request));
+    }
 
     for (final future in futures) {
       try {

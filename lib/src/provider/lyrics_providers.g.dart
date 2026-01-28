@@ -50,7 +50,7 @@ final class CombinedSearchProvider
   }
 }
 
-String _$combinedSearchHash() => r'2176dd3928920ad03a9cf7e4c9345ea62f3a735e';
+String _$combinedSearchHash() => r'0a7f5424e8a51753917f4429f6e60268c7b524a0';
 
 final class CombinedSearchFamily extends $Family
     with

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:lyricskit/lyricskit.dart';
+import 'package:lyricskit/src/provider/provider_selection.dart' as ps;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -51,6 +52,10 @@ class LyricsSearchPage extends HookConsumerWidget {
     final lyricsAsync = useState<AsyncValue<List<Lyrics>>>(const AsyncData([]));
     final selectedIndex = useState<int>(0);
     final showInlineTimeTag = useState<bool>(false);
+    final selectedProviders = ref.watch(ps.lyricsProviderSelectionProvider);
+    final providerSelection = ref.read(
+      ps.lyricsProviderSelectionProvider.notifier,
+    );
 
     final search = useCallback(() async {
       final title = titleController.text.trim();
@@ -83,6 +88,11 @@ class LyricsSearchPage extends HookConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            _ProviderSelector(
+              selectedProviders: selectedProviders,
+              providerSelection: providerSelection,
+            ),
+            const SizedBox(height: 16),
             _SearchForm(
               titleController: titleController,
               artistController: artistController,
@@ -152,6 +162,71 @@ class _SearchForm extends StatelessWidget {
                 minimumSize: const Size(double.infinity, 48),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProviderSelector extends StatelessWidget {
+  final Set<ps.LyricsProvider> selectedProviders;
+  final ps.LyricsProviderSelection providerSelection;
+
+  const _ProviderSelector({
+    required this.selectedProviders,
+    required this.providerSelection,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('选择歌词来源', style: Theme.of(context).textTheme.titleMedium),
+                Row(
+                  children: [
+                    TextButton(
+                      onPressed: providerSelection.selectAll,
+                      child: const Text('全选'),
+                    ),
+                    TextButton(
+                      onPressed: providerSelection.clearAll,
+                      child: const Text('清空'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: ps.LyricsProvider.values.map((provider) {
+                final isSelected = selectedProviders.contains(provider);
+                return FilterChip(
+                  label: Text(provider.displayName),
+                  selected: isSelected,
+                  onSelected: (_) => providerSelection.toggleProvider(provider),
+                  selectedColor: Theme.of(context).colorScheme.primary,
+                  checkmarkColor: Colors.white,
+                );
+              }).toList(),
+            ),
+            if (selectedProviders.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8.0),
+                child: Text(
+                  '未选择任何来源，将使用所有来源',
+                  style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                ),
+              ),
           ],
         ),
       ),
