@@ -42,7 +42,7 @@ final class LyricsProviderSelectionProvider extends $NotifierProvider<
 }
 
 String _$lyricsProviderSelectionHash() =>
-    r'c047dd46addffa7d07b92cab383e29a23bb08652';
+    r'91634ab58a5c0ce9a2538d1cbbf236c54eb58989';
 
 abstract class _$LyricsProviderSelection
     extends $Notifier<Set<LyricsProviderType>> {
