@@ -9,6 +9,13 @@ class Attachments {
 
   InlineTimeTag? get timetag => content[Tag.timetag] as InlineTimeTag?;
   RangeAttribute? get furigana => content[Tag.furigana] as RangeAttribute?;
+  String? get romaji {
+    final attachment = content[Tag.romaji];
+    if (attachment is PlainText) {
+      return attachment.description;
+    }
+    return null;
+  }
 
   String? translation([List<String?> languageCodeCandidate = const []]) {
     final tags = <Tag>[];

@@ -505,6 +505,7 @@ class _LyricsContentList extends StatelessWidget {
       itemBuilder: (context, index) {
         final line = lyrics.lines[index];
         final translation = line.attachments.translation();
+        final romaji = line.attachments.romaji;
         final timetag = line.attachments.timetag;
 
         return Padding(
@@ -541,6 +542,18 @@ class _LyricsContentList extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 14,
                             color: Colors.grey[600],
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                      ),
+                    if (romaji != null && romaji.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2.0),
+                        child: Text(
+                          romaji,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.blue[600],
                             fontStyle: FontStyle.italic,
                           ),
                         ),
