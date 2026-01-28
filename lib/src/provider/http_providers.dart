@@ -6,7 +6,7 @@ import 'qqmusic_provider_v2.dart';
 import 'qqmusic_provider_v3.dart';
 import 'qqmusic_provider_v4.dart';
 import 'kugou_provider.dart';
-import 'kugou_provider2.dart';
+import 'kugou_provider_v2.dart';
 
 part 'http_providers.g.dart';
 
