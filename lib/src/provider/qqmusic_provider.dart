@@ -1,7 +1,10 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:rhttp/rhttp.dart';
+import 'package:xml/xml.dart';
 import '../core/lyrics.dart';
+import '../core/lyrics_line.dart';
+import '../core/lyrics_line_attachment.dart';
 import '../core/lyrics_metadata.dart';
 import '../model/lyrics_search_request.dart';
 import '../http/http_client_wrapper.dart';
@@ -31,20 +34,18 @@ class QQMusicProvider implements LyricsProvider {
     final searchResults = await _search(request);
     if (searchResults.isEmpty) return [];
     final lyricsList = <Lyrics>[];
-    int index = 0;
     for (final result in searchResults) {
-      final lyrics = await _fetchLyrics(result['songmid'] as String);
-      if (lyrics != null) {
-        _setLyricsMetadata(lyrics, result);
-        lyricsList.add(lyrics);
+      final lyrics2 = await _fetchLyrics3('${result['songid']}');
+      if (lyrics2 != null) {
+        _setLyricsMetadata(lyrics2, result);
+        lyricsList.add(lyrics2);
+      } else {
+        final lyrics = await _fetchLyrics(result['songmid'] as String);
+        if (lyrics != null) {
+          _setLyricsMetadata(lyrics, result);
+          lyricsList.add(lyrics);
+        }
       }
-      // if (index == 0) {
-      print("songmid: ${result['songmid']}");
-      print("songid: ${result['songid']}");
-      await _fetchLyrics3('${result['songid']}');
-      // await _fetchLyrics2('${result['songid']}', '${result['songmid']}');
-      // index++;
-      // }
     }
 
     return lyricsList;
@@ -161,7 +162,6 @@ class QQMusicProvider implements LyricsProvider {
   }
 
   Future<Lyrics?> _parseLyricsResponse3(String responseBody) async {
-    print(responseBody);
     final regex = RegExp(r'CDATA\[(\S+)]]'); //CDATA\[(\S+?)\]\]
     final List<String> extracted = regex
         .allMatches(responseBody)
@@ -197,9 +197,41 @@ class QQMusicProvider implements LyricsProvider {
       }
     }
 
-    print('qrcDecrypted: $qrcDecrypted');
-    print('translateDecrypted: $translateDecrypted');
-    return null;
+    if (qrcDecrypted == null || qrcDecrypted.isEmpty) return null;
+
+    return _parseQrcLyrics(qrcDecrypted, translateDecrypted);
+  }
+
+  Lyrics? _parseQrcLyrics(String qrcDecrypted, String? translateDecrypted) {
+    try {
+      final lyricContentRegex = RegExp(r'LyricContent="([^"]*)"');
+      final match = lyricContentRegex.firstMatch(qrcDecrypted);
+      if (match == null) return null;
+
+      final lyricContent = match.group(1);
+      if (lyricContent == null || lyricContent.isEmpty) return null;
+
+      final lyrics = Lyrics.fromQQString(lyricContent);
+      if (lyrics == null) return null;
+
+      if (translateDecrypted != null && translateDecrypted.isNotEmpty) {
+        try {
+          final transLrc = Lyrics.fromString(translateDecrypted);
+          if (transLrc != null) {
+            lyrics.merge(transLrc);
+          }
+        } catch (e) {
+          print('parse translate error: $e');
+        }
+      }
+
+      return lyrics;
+    } catch (e) {
+      print('qrcDecrypted: $qrcDecrypted');
+      print('translateDecrypted: $translateDecrypted');
+      print('parse qrc lyrics error: $e');
+      return null;
+    }
   }
 
   Future<Lyrics?> _fetchLyrics2(String songId, String songMid) async {

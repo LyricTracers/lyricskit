@@ -184,6 +184,109 @@ class Lyrics {
     return null;
   }
 
+  static Lyrics? fromQQString(String description) {
+    final idTags = <IDTagKey, String>{};
+    final id3TagRegex = RegExp(r'\[([a-zA-Z0-9_-]+):([^\]]+)\]');
+
+    for (final match in id3TagRegex.allMatches(description)) {
+      final key = match.group(1)?.trim();
+      final value = match.group(2)?.trim();
+      if (key != null && value != null && value.isNotEmpty) {
+        idTags[IDTagKey(key)] = value;
+      }
+    }
+
+    final lines = <LyricsLine>[];
+
+    final kLyricLineRegex = RegExp(r'^\[(\d+),(\d+)\](.*)', multiLine: true);
+    for (final match in kLyricLineRegex.allMatches(description)) {
+      final timeTagStr = match.group(1)!;
+      final durationStr = match.group(2)!;
+      final lyricsContentStr = match.group(3)!;
+      // print(
+      // "timeTagStr: $timeTagStr, durationStr: $durationStr, lyricsContentStr: $lyricsContentStr");
+      final timeTag = int.tryParse(timeTagStr) ?? 0;
+      final duration = int.tryParse(durationStr) ?? 0;
+
+      var lineContent = '';
+      var attachment = InlineTimeTag(
+          tags: [TimeTag(index: 0, time: 0)], duration: duration.toDouble());
+
+      final inlineTagRegex = RegExp(r'(.*?)\((\d+),(\d+)\)');
+      final matches = inlineTagRegex.allMatches(lyricsContentStr);
+
+      for (final m in matches) {
+        final fragment = m.group(1)!;
+        final offsetStr = m.group(2)!;
+        final durStr = m.group(3)!;
+
+        final offset = int.tryParse(offsetStr) ?? 0;
+        final dur = int.tryParse(durStr) ?? 0;
+
+        lineContent += fragment;
+        final totalDuration = (offset + dur).toDouble();
+        attachment.tags.add(
+            TimeTag(index: lineContent.length, time: totalDuration / 1000.0));
+      }
+
+      final att = Attachments(content: {Tag.timetag: attachment});
+      final line = LyricsLine(
+        content: lineContent,
+        position: timeTag / 1000.0,
+        attachments: att,
+      );
+      lines.add(line);
+      // print("line: ${line.content}");
+      // print("==============");
+    }
+
+    if (lines.isEmpty) {
+      return null;
+    }
+
+    lines.sort((a, b) => a.position.compareTo(b.position));
+
+    final lyrics = Lyrics(lines: lines, idTags: idTags);
+
+    final lyricsLineAttachmentRegex =
+        RegExp(r'\[(\d+:\d+(?:\.\d+)*)\]([a-zA-Z0-9_-]+):([^\]]*)');
+    final attachmentTags = <Tag>{};
+
+    for (final match in lyricsLineAttachmentRegex.allMatches(description)) {
+      final timeTagStr = match.group(1)!;
+      final timeTags = _resolveTimeTag(timeTagStr);
+
+      final attachmentTagStr = match.group(2)!;
+      final attachmentStr = match.group(3) ?? '';
+
+      for (final timeTag in timeTags) {
+        final lineIndex = _searchLineInList(lines, timeTag);
+        if (lineIndex != null) {
+          final tag = Tag(attachmentTagStr);
+          final attachment = _parseAttachment(tag, attachmentStr);
+          if (attachment != null) {
+            final newContent = Map<Tag, LyricsLineAttachment>.from(
+                lyrics.lines[lineIndex].attachments.content);
+            newContent[tag] = attachment;
+            lyrics.lines[lineIndex] = LyricsLine(
+              content: lyrics.lines[lineIndex].content,
+              position: lyrics.lines[lineIndex].position,
+              attachments: Attachments(content: newContent),
+            );
+            lyrics.lines[lineIndex].lyrics = lyrics;
+            lyrics.lines[lineIndex].index = lineIndex;
+          }
+        }
+      }
+      attachmentTags.add(Tag(attachmentTagStr));
+    }
+
+    lyrics.metadata =
+        lyrics.metadata.copyWith({Key.attachmentTags: attachmentTags});
+
+    return lyrics;
+  }
+
   String toLrcString() {
     final components = [
       ...idTags.entries.map((e) => '[${e.key.rawValue}:${e.value}]'),
@@ -255,16 +358,16 @@ class Lyrics {
 
     return left - 1 >= 0 ? left - 1 : null;
   }
-}
 
-List<double> _resolveTimeTag(String timeTagStr) {
-  final parts = timeTagStr.split(':');
-  if (parts.length < 2) return [];
+  static List<double> _resolveTimeTag(String timeTagStr) {
+    final parts = timeTagStr.split(':');
+    if (parts.length < 2) return [];
 
-  final minutes = int.tryParse(parts[0]) ?? 0;
-  final seconds = double.tryParse(parts[1]) ?? 0;
+    final minutes = int.tryParse(parts[0]) ?? 0;
+    final seconds = double.tryParse(parts[1]) ?? 0;
 
-  return [minutes * 60.0 + seconds];
+    return [minutes * 60.0 + seconds];
+  }
 }
 
 class IDTagKey {
