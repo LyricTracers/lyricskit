@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:math';
 import 'package:rhttp/rhttp.dart';
 import '../core/lyrics.dart';
 import '../core/lyrics_metadata.dart';
 import '../model/lyrics_search_request.dart';
 import '../http/http_client_wrapper.dart';
 import 'lyrics_provider.dart';
+import 'qrc_decryptor.dart';
 
 class QQMusicProvider implements LyricsProvider {
   static const String _searchBaseUrl =
@@ -28,14 +30,21 @@ class QQMusicProvider implements LyricsProvider {
   Future<List<Lyrics>> searchAllLyrics(LyricsSearchRequest request) async {
     final searchResults = await _search(request);
     if (searchResults.isEmpty) return [];
-
     final lyricsList = <Lyrics>[];
+    int index = 0;
     for (final result in searchResults) {
       final lyrics = await _fetchLyrics(result['songmid'] as String);
       if (lyrics != null) {
         _setLyricsMetadata(lyrics, result);
         lyricsList.add(lyrics);
       }
+      // if (index == 0) {
+      print("songmid: ${result['songmid']}");
+      print("songid: ${result['songid']}");
+      await _fetchLyrics3('${result['songid']}');
+      // await _fetchLyrics2('${result['songid']}', '${result['songmid']}');
+      // index++;
+      // }
     }
 
     return lyricsList;
@@ -100,8 +109,6 @@ class QQMusicProvider implements LyricsProvider {
   Map<String, String> _buildSearchParams(LyricsSearchRequest request) {
     return {
       'w': request.searchTerm.searchKeyword,
-      'p': _defaultSearchOffset.toString(),
-      'n': request.limit.toString(),
       'format': 'json',
     };
   }
@@ -115,7 +122,16 @@ class QQMusicProvider implements LyricsProvider {
   }
 
   List<Map<String, dynamic>> _parseSearchResponse(String responseBody) {
-    final data = jsonDecode(responseBody);
+    String jsonBody;
+
+    if (responseBody.startsWith('MusicJsonCallback(') &&
+        responseBody.endsWith(')')) {
+      jsonBody = responseBody.substring(9, responseBody.length - 1);
+    } else {
+      jsonBody = responseBody;
+    }
+
+    final data = jsonDecode(jsonBody);
 
     if (data['data'] == null || data['data']['song'] == null) {
       return [];
@@ -124,12 +140,92 @@ class QQMusicProvider implements LyricsProvider {
     return List<Map<String, dynamic>>.from(data['data']['song']['list']);
   }
 
+  Future<Lyrics?> _fetchLyrics3(String musicid) async {
+    final params = <String, String>{
+      'version': '15',
+      'miniversion': '82',
+      'lrctype': '4',
+      'musicid': musicid,
+    };
+
+    final headers = _buildRequestHeaders();
+    final response = await httpClient.get(
+      'https://c.y.qq.com/qqmusic/fcgi-bin/lyric_download.fcg',
+      query: params,
+      headers: headers,
+    );
+
+    if (response.statusCode != 200) return null;
+
+    return _parseLyricsResponse3(response.body);
+  }
+
+  Future<Lyrics?> _parseLyricsResponse3(String responseBody) async {
+    print(responseBody);
+    final regex = RegExp(r'CDATA\[(\S+)]]'); //CDATA\[(\S+?)\]\]
+    final List<String> extracted = regex
+        .allMatches(responseBody)
+        .map((m) => m.group(1))
+        .whereType<String>()
+        .toList();
+
+    final String? encryptedOriginal =
+        extracted.isNotEmpty ? extracted[0] : null;
+    final String? encryptedTranslate =
+        extracted.length > 1 ? extracted[1] : null;
+
+    String? qrcDecrypted;
+    String? translateDecrypted;
+
+    if (encryptedOriginal != null && encryptedOriginal.isNotEmpty) {
+      try {
+        qrcDecrypted =
+            await qrcDecrypt(encryptedQrc: encryptedOriginal, isLocal: false);
+      } catch (e) {
+        print('qrcDecrypt original error: $e');
+        qrcDecrypted = null;
+      }
+    }
+
+    if (encryptedTranslate != null && encryptedTranslate.isNotEmpty) {
+      try {
+        translateDecrypted =
+            await qrcDecrypt(encryptedQrc: encryptedTranslate, isLocal: false);
+      } catch (e) {
+        print('qrcDecrypt translate error: $e');
+        translateDecrypted = null;
+      }
+    }
+
+    print('qrcDecrypted: $qrcDecrypted');
+    print('translateDecrypted: $translateDecrypted');
+    return null;
+  }
+
+  Future<Lyrics?> _fetchLyrics2(String songId, String songMid) async {
+    final data = <String, String>{
+      "nobase64": "1",
+      "format": 'json',
+      "musicid": songId,
+      "songmid": songMid,
+    };
+    final headers = _buildRequestHeaders();
+    final response = await httpClient.get(
+      "https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg",
+      query: data,
+      headers: headers,
+    );
+
+    if (response.statusCode != 200) return null;
+    print(response.body);
+    return null;
+  }
+
   Future<Lyrics?> _fetchLyrics(String songmid) async {
     final params = <String, String>{
       'songmid': songmid,
       'g_tk': '5381',
       'format': 'json',
-      'type': '1',
     };
 
     final headers = _buildRequestHeaders();
@@ -146,6 +242,7 @@ class QQMusicProvider implements LyricsProvider {
 
   Lyrics? _parseLyricsResponse(String responseBody) {
     String jsonBody;
+
     if (responseBody.startsWith('MusicJsonCallback(') &&
         responseBody.endsWith(')')) {
       jsonBody = responseBody.substring(18, responseBody.length - 1);
