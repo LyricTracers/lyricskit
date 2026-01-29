@@ -144,6 +144,13 @@ class TrayManager {
     await _channel.invokeMethod('setIcon', arguments);
   }
 
+  /// Removes the image associated with this tray icon.
+  ///
+  /// @platforms macos
+  Future<void> removeIcon() async {
+    await _channel.invokeMethod('removeIcon');
+  }
+
   /// Sets the icon position of the tray icon.
   ///
   /// @platforms macos

@@ -29,31 +29,38 @@ public class TrayIcon: NSView {
     
     public func setImage(_ image: NSImage, _ imagePosition: String) {
         if let button = statusItem?.button {
+            if self.superview == nil {
+                button.addSubview(self)
+            }
             button.image = image
-            setImagePosition(imagePosition)
+            button.imagePosition = imagePosition == "right" ? NSControl.ImagePosition.imageRight : NSControl.ImagePosition.imageLeft
+            self.frame = button.frame
         }
-
-
-        self.frame = statusItem!.button!.frame
     }
     
     public func setImagePosition(_ imagePosition: String) {
         if let button = statusItem?.button {
             button.imagePosition = imagePosition == "right" ? NSControl.ImagePosition.imageRight : NSControl.ImagePosition.imageLeft
+            if self.superview != nil {
+                self.frame = button.frame
+            }
         }
-        self.frame = statusItem!.button!.frame
     }
     
     public func removeImage() {
         statusItem?.button?.image = nil
-        self.frame = statusItem!.button!.frame
+        if self.superview != nil {
+            self.removeFromSuperview()
+        }
     }
     
     public func setTitle(_ title: String) {
         if let button = statusItem?.button {
-            button.title  = title
+            button.title = title
+            if self.superview != nil {
+                self.frame = button.frame
+            }
         }
-        self.frame = statusItem!.button!.frame
     }
     
     public func setToolTip(_ toolTip: String) {
@@ -64,19 +71,19 @@ public class TrayIcon: NSView {
     
     public override func mouseDown(with event: NSEvent) {
         statusItem?.button?.highlight(true)
-        self.onTrayIconMouseDown!()
+        onTrayIconMouseDown?()
     }
     
     public override func mouseUp(with event: NSEvent) {
         statusItem?.button?.highlight(false)
-        self.onTrayIconMouseUp!()
+        onTrayIconMouseUp?()
     }
     
     public override func rightMouseDown(with event: NSEvent) {
-        self.onTrayIconRightMouseDown!()
+        onTrayIconRightMouseDown?()
     }
     
     public override func rightMouseUp(with event: NSEvent) {
-        self.onTrayIconRightMouseUp!()
+        onTrayIconRightMouseUp?()
     }
 }
