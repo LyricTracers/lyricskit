@@ -25,14 +25,17 @@ void main() async {
 
   final windowOptions = const WindowOptions(
     minimumSize: Size(800, 800),
+    size: Size(1024, 800),
     center: true,
     backgroundColor: Colors.transparent,
-    skipTaskbar: false,
+    skipTaskbar: true,
     titleBarStyle: TitleBarStyle.hidden,
     windowButtonVisibility: true,
   );
 
-  await windowManager.waitUntilReadyToShow(windowOptions, () async {});
+  await windowManager.waitUntilReadyToShow(windowOptions, () async {
+    await windowManager.setPreventClose(true);
+  });
 
   runApp(
     ProviderScope(
@@ -58,7 +61,8 @@ class MyApp extends StatelessWidget {
   }
 }
 
-class LyricsSearchPage extends HookConsumerWidget implements TrayListener {
+class LyricsSearchPage extends HookConsumerWidget
+    implements TrayListener, WindowListener {
   LyricsSearchPage({super.key});
 
   @override
@@ -136,6 +140,11 @@ class LyricsSearchPage extends HookConsumerWidget implements TrayListener {
 
     useEffect(() {
       void updateTrayTitle(String title) {
+        final trimmedTitle = title.trim();
+        if (trimmedTitle.isEmpty) {
+          return;
+        }
+
         if (title.length > 20) {
           titleScrollTimer.value?.cancel();
           titleScrollIndex.value = 0;
@@ -160,7 +169,9 @@ class LyricsSearchPage extends HookConsumerWidget implements TrayListener {
                 displayTitle = '$firstPart$secondPart';
               }
 
-              trayManager.setTitle(displayTitle);
+              if (displayTitle.trim().isNotEmpty) {
+                trayManager.setTitle(displayTitle);
+              }
               titleScrollIndex.value++;
             },
           );
@@ -179,7 +190,11 @@ class LyricsSearchPage extends HookConsumerWidget implements TrayListener {
 
     useEffect(() {
       _initTray();
-      return () => {trayManager.removeListener(this)};
+      windowManager.addListener(this);
+      return () {
+        trayManager.removeListener(this);
+        windowManager.removeListener(this);
+      };
     }, []);
 
     final search = useCallback(() async {
@@ -325,6 +340,56 @@ class LyricsSearchPage extends HookConsumerWidget implements TrayListener {
   void onTrayMenuItemClick(MenuItem menuItem) {
     // TODO: implement onTrayMenuItemClick
   }
+
+  @override
+  void onWindowClose() {
+    windowManager.minimize();
+  }
+
+  @override
+  void onWindowFocus() {}
+
+  @override
+  void onWindowBlur() {}
+
+  @override
+  void onWindowMaximize() {}
+
+  @override
+  void onWindowUnmaximize() {}
+
+  @override
+  void onWindowMinimize() {}
+
+  @override
+  void onWindowRestore() {}
+
+  @override
+  void onWindowResize() {}
+
+  @override
+  void onWindowResized() {}
+
+  @override
+  void onWindowMove() {}
+
+  @override
+  void onWindowMoved() {}
+
+  @override
+  void onWindowEnterFullScreen() {}
+
+  @override
+  void onWindowLeaveFullScreen() {}
+
+  @override
+  void onWindowDocked() {}
+
+  @override
+  void onWindowUndocked() {}
+
+  @override
+  void onWindowEvent(String eventName) {}
 }
 
 class _SearchForm extends StatefulWidget {
