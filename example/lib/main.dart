@@ -106,6 +106,7 @@ class LyricsSearchPage extends HookConsumerWidget
                 if (lyrics.isNotEmpty) {
                   syncedLyrics.value = lyrics[0];
                   lyricsAsync.value = AsyncData(lyrics);
+                  selectedIndex.value = 0;
                 } else {
                   lyricsAsync.value = const AsyncData([]);
                 }
@@ -154,20 +155,21 @@ class LyricsSearchPage extends HookConsumerWidget
           titleScrollTimer.value = Timer.periodic(
             const Duration(milliseconds: 500),
             (timer) {
+              final currentTitle = trayTitle.value;
               final displayLength = 20;
-              final startIndex = titleScrollIndex.value % title.length;
+              final startIndex = titleScrollIndex.value % currentTitle.length;
               var displayTitle = '';
 
-              if (startIndex + displayLength <= title.length) {
-                displayTitle = title.substring(
+              if (startIndex + displayLength <= currentTitle.length) {
+                displayTitle = currentTitle.substring(
                   startIndex,
                   startIndex + displayLength,
                 );
               } else {
-                final firstPart = title.substring(startIndex);
-                final secondPart = title.substring(
+                final firstPart = currentTitle.substring(startIndex);
+                final secondPart = currentTitle.substring(
                   0,
-                  startIndex + displayLength - title.length,
+                  startIndex + displayLength - currentTitle.length,
                 );
                 displayTitle = '$firstPart$secondPart';
               }
@@ -180,6 +182,7 @@ class LyricsSearchPage extends HookConsumerWidget
           );
         } else {
           titleScrollTimer.value?.cancel();
+          titleScrollIndex.value = 0;
           trayManager.setTitle(title);
         }
       }

@@ -19,7 +19,11 @@ enum LyricsProviderType {
 class LyricsProviderSelection extends _$LyricsProviderSelection {
   @override
   Set<LyricsProviderType> build() {
-    return {LyricsProviderType.netEase};
+    return {
+      LyricsProviderType.netEase,
+      LyricsProviderType.qqMusicV4,
+      LyricsProviderType.kugouV2
+    };
   }
 
   void toggleProvider(LyricsProviderType provider) {

@@ -39,7 +39,8 @@ class CombinedSearch extends _$CombinedSearch {
       futures.add(qqMusicProviderV3.searchAllLyrics(request));
     }
 
-    if (selectedProviders.contains(LyricsProviderType.qqMusicV4)) {
+    if (selectedProviders.isEmpty ||
+        selectedProviders.contains(LyricsProviderType.qqMusicV4)) {
       final qqMusicProviderV4 = ref.read(qqMusicProviderV4Provider);
       futures.add(qqMusicProviderV4.searchAllLyrics(request));
     }
@@ -49,7 +50,8 @@ class CombinedSearch extends _$CombinedSearch {
       futures.add(kugouProvider.searchAllLyrics(request));
     }
 
-    if (selectedProviders.contains(LyricsProviderType.kugouV2)) {
+    if (selectedProviders.isEmpty ||
+        selectedProviders.contains(LyricsProviderType.kugouV2)) {
       final kugouProviderV2 = ref.read(kugouProviderV2Provider);
       futures.add(kugouProviderV2.searchAllLyrics(request));
     }
