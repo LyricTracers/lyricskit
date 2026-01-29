@@ -45,8 +45,9 @@ public class TrayIcon: NSView {
     
     public func removeImage() {
         statusItem?.button?.image = nil
-        if self.superview != nil {
-            self.removeFromSuperview()
+        if self.superview == nil {
+            statusItem?.button?.addSubview(self)
+            self.frame = statusItem!.button!.frame
         }
     }
     
