@@ -23,7 +23,6 @@ private func loadMediaRemote() {
     guard !MRIsMediaRemoteLoaded else { return }
     
     guard let handle = dlopen("/System/Library/PrivateFrameworks/MediaRemote.framework/MediaRemote", RTLD_LAZY) else {
-        print("Failed to load MediaRemote framework")
         return
     }
     
@@ -45,7 +44,6 @@ private func loadMediaRemote() {
     dlclose(handle)
     
     MRIsMediaRemoteLoaded = true
-    print("MediaRemote loaded successfully")
 }
 
 // MARK: - Notification Names
@@ -58,6 +56,9 @@ private let kMRMediaRemoteNowPlayingInfoTitle = "kMRMediaRemoteNowPlayingInfoTit
 private let kMRMediaRemoteNowPlayingInfoArtist = "kMRMediaRemoteNowPlayingInfoArtist"
 private let kMRMediaRemoteNowPlayingInfoAlbum = "kMRMediaRemoteNowPlayingInfoAlbum"
 private let kMRMediaRemoteNowPlayingInfoDuration = "kMRMediaRemoteNowPlayingInfoDuration"
+private let kMRMediaRemoteNowPlayingInfoElapsedTime = "kMRMediaRemoteNowPlayingInfoElapsedTime"
+private let kMRMediaRemoteNowPlayingInfoTimestamp = "kMRMediaRemoteNowPlayingInfoTimestamp"
+private let kMRMediaRemoteNowPlayingInfoPlaybackRate = "kMRMediaRemoteNowPlayingInfoPlaybackRate"
 private let kMRMediaRemoteNowPlayingInfoArtworkData = "kMRMediaRemoteNowPlayingInfoArtworkData"
 
 // MARK: - SystemMusicMonitorPlugin
@@ -66,11 +67,17 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
     private static var instance: SystemMusicMonitorPlugin?
     private var eventSink: FlutterEventSink?
     private var nowPlayingObserver: NSObjectProtocol?
-    private var lastMusicInfo: [String: String] = [:]
+    private var lastMusicInfo: [String: Any] = [:]
+    private var progressTimer: Timer?
+    private var currentMusicInfo: [String: Any]?
+    private var lastSentElapsedTime: Double = 0
+    private var lastSentIsPlaying: Bool = false
+    private var startTime: Date?
+    private var pausedElapsedTime: Double = 0
+    private var systemPlaybackState: Int = 0
     private let playerQueue = DispatchQueue(label: "com.system_music_monitor.player")
 
     public static func register(with registrar: FlutterPluginRegistrar) {
-        print("SystemMusicMonitorPlugin.register called")
         let channel = FlutterEventChannel(
             name: "com.system_music_monitor/music_stream",
             binaryMessenger: registrar.messenger
@@ -78,45 +85,47 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
         let instance = SystemMusicMonitorPlugin()
         SystemMusicMonitorPlugin.instance = instance
         channel.setStreamHandler(instance)
-        print("SystemMusicMonitorPlugin registered")
     }
 
     public func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
-        print("onListen called")
         self.eventSink = events
 
         loadMediaRemote()
 
         guard MRIsMediaRemoteLoaded else {
-            print("MediaRemote is not available")
             return FlutterError(code: "UNAVAILABLE", message: "MediaRemote framework is not available", details: nil)
         }
 
         registerNotificationObserver()
         
-        print("Fetching now playing info...")
         lastMusicInfo = [:]
+        lastSentElapsedTime = 0
+        lastSentIsPlaying = false
+        startTime = nil
+        pausedElapsedTime = 0
+        systemPlaybackState = 0
         fetchNowPlayingInfo()
 
         return nil
     }
 
     public func onCancel(withArguments arguments: Any?) -> FlutterError? {
-        print("onCancel called")
         unregisterNotificationObserver()
+        stopProgressTimer()
         eventSink = nil
         lastMusicInfo = [:]
-        print("onCancel completed")
+        currentMusicInfo = nil
+        startTime = nil
+        pausedElapsedTime = 0
+        systemPlaybackState = 0
         return nil
     }
 
     private func registerNotificationObserver() {
         if nowPlayingObserver != nil {
-            print("Notification observer already registered, skipping")
             return
         }
 
-        print("Registering notification observer")
         MRMediaRemoteRegisterForNowPlayingNotifications?(playerQueue)
         
         nowPlayingObserver = NotificationCenter.default.addObserver(
@@ -124,18 +133,14 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            print("Notification received")
             self?.fetchNowPlayingInfo()
         }
-        
-        print("Notification observer registered")
     }
 
     private func unregisterNotificationObserver() {
         if let observer = nowPlayingObserver {
             NotificationCenter.default.removeObserver(observer)
             nowPlayingObserver = nil
-            print("Removed notification observer")
         }
         MRMediaRemoteUnregisterForNowPlayingNotifications?()
     }
@@ -150,12 +155,10 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
 
     private func handleNowPlayingInfo(_ infoDict: CFDictionary?) {
         guard let sink = eventSink else {
-            print("eventSink is nil, cannot send data")
             return
         }
 
         guard let dict = infoDict as? [String: Any] else {
-            print("infoDict is nil or not a dictionary")
             if !lastMusicInfo.isEmpty {
                 lastMusicInfo = [:]
                 sink(nil)
@@ -167,12 +170,38 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
         let artist = dict[kMRMediaRemoteNowPlayingInfoArtist] as? String ?? ""
         let album = dict[kMRMediaRemoteNowPlayingInfoAlbum] as? String ?? ""
         let duration = (dict[kMRMediaRemoteNowPlayingInfoDuration] as? Double ?? 0) * 1000
+        let elapsedTime = (dict[kMRMediaRemoteNowPlayingInfoElapsedTime] as? Double ?? 0) * 1000
+        let timestamp = dict[kMRMediaRemoteNowPlayingInfoTimestamp] as? Date
+        let playbackRate = dict[kMRMediaRemoteNowPlayingInfoPlaybackRate] as? Double ?? 0
+        let isPlaying = playbackRate > 0
+
+        let currentElapsedTime: Double
+        if isPlaying {
+            if let timestamp = timestamp {
+                startTime = timestamp.addingTimeInterval(-elapsedTime / 1000)
+            } else if elapsedTime > 0 {
+                startTime = Date(timeIntervalSinceNow: -elapsedTime / 1000)
+            } else {
+                startTime = nil
+            }
+            
+            if let startTime = startTime {
+                currentElapsedTime = Date().timeIntervalSince(startTime) * 1000
+            } else {
+                currentElapsedTime = elapsedTime
+            }
+        } else {
+            pausedElapsedTime = elapsedTime
+            currentElapsedTime = elapsedTime
+        }
 
         var info: [String: Any] = [
             "title": title,
             "artist": artist,
             "album": album,
-            "duration": duration,
+            "duration": duration > 0 ? duration : 0,
+            "elapsedTime": currentElapsedTime > 0 ? currentElapsedTime : 0,
+            "isPlaying": isPlaying,
             "artworkUrl": "",
         ]
 
@@ -181,18 +210,80 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
             info["artworkUrl"] = "data:image/png;base64,\(base64)"
         }
 
-        let currentInfo = [
+        let currentInfo: [String: Any] = [
             "title": title,
             "artist": artist,
             "album": album,
+            "isPlaying": isPlaying,
         ]
 
-        if currentInfo != lastMusicInfo {
+        let hasChanged = lastMusicInfo["title"] as? String != title ||
+                        lastMusicInfo["artist"] as? String != artist ||
+                        lastMusicInfo["album"] as? String != album ||
+                        lastMusicInfo["isPlaying"] as? Bool != isPlaying
+
+        if hasChanged {
             lastMusicInfo = currentInfo
-            print("Sending music info to Dart: \(title) - \(artist)")
+            currentMusicInfo = info
+            lastSentElapsedTime = currentElapsedTime
+            lastSentIsPlaying = isPlaying
             sink(info)
         } else {
-            print("Music info unchanged, not sending")
+            currentMusicInfo = info
+        }
+        
+        if isPlaying {
+            startProgressTimer()
+        } else {
+            stopProgressTimer()
+        }
+    }
+
+    private func startProgressTimer() {
+        stopProgressTimer()
+        progressTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            self?.updateProgress()
+        }
+    }
+
+    private func stopProgressTimer() {
+        progressTimer?.invalidate()
+        progressTimer = nil
+    }
+
+    private func updateProgress() {
+        guard let sink = eventSink,
+              let info = currentMusicInfo else {
+            return
+        }
+
+        let isPlaying = info["isPlaying"] as? Bool ?? false
+        let currentElapsedTime: Double
+        
+        if isPlaying, let startTime = startTime {
+            currentElapsedTime = Date().timeIntervalSince(startTime) * 1000
+        } else {
+            currentElapsedTime = pausedElapsedTime
+        }
+
+        let elapsedTimeChanged = abs(currentElapsedTime - lastSentElapsedTime) > 100
+        let isPlayingChanged = isPlaying != lastSentIsPlaying
+
+        if elapsedTimeChanged || isPlayingChanged {
+            var updatedInfo = info
+            updatedInfo["elapsedTime"] = currentElapsedTime
+            updatedInfo["isPlaying"] = isPlaying
+
+            if isPlaying {
+                lastSentElapsedTime = currentElapsedTime
+                lastSentIsPlaying = isPlaying
+                sink(updatedInfo)
+            } else {
+                stopProgressTimer()
+                lastSentElapsedTime = currentElapsedTime
+                lastSentIsPlaying = false
+                sink(updatedInfo)
+            }
         }
     }
 }

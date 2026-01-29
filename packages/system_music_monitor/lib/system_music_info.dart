@@ -2,20 +2,24 @@ class SystemMusicInfo {
   final String title;
   final String artist;
   final String album;
-  final int? duration;
+  final double duration;
+  final double elapsedTime;
+  final bool isPlaying;
   final String? artworkUrl;
 
   SystemMusicInfo({
     required this.title,
     required this.artist,
     required this.album,
-    this.duration,
+    required this.duration,
+    required this.elapsedTime,
+    required this.isPlaying,
     this.artworkUrl,
   });
 
   @override
   String toString() {
-    return 'SystemMusicInfo(title: $title, artist: $artist, album: $album)';
+    return 'SystemMusicInfo(title: $title, artist: $artist, album: $album, isPlaying: $isPlaying, elapsedTime: $elapsedTime)';
   }
 
   factory SystemMusicInfo.fromMap(Map<dynamic, dynamic> map) {
@@ -23,7 +27,9 @@ class SystemMusicInfo {
       title: map['title'] as String? ?? '',
       artist: map['artist'] as String? ?? '',
       album: map['album'] as String? ?? '',
-      duration: map['duration'] is double ? (map['duration'] as double).toInt() : map['duration'] as int?,
+      duration: (map['duration'] as double? ?? 0) / 1000,
+      elapsedTime: (map['elapsedTime'] as double? ?? 0) / 1000,
+      isPlaying: map['isPlaying'] as bool? ?? false,
       artworkUrl: map['artworkUrl'] as String?,
     );
   }

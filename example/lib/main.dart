@@ -60,35 +60,26 @@ class LyricsSearchPage extends HookConsumerWidget {
 
     useEffect(() {
       final musicInfo = systemMusicAsync.data;
-      print('useEffect triggered');
-      print('syncEnabled: $syncEnabled');
-      print('musicInfo: $musicInfo');
-      print('musicInfo?.title: ${musicInfo?.title}');
-      print('musicInfo?.title.isNotEmpty: ${musicInfo?.title.isNotEmpty}');
-      print('lastSyncedMediaItemId.value: ${lastSyncedMediaItemId.value}');
-      print(
-        'musicInfo?.title != lastSyncedMediaItemId.value: ${musicInfo?.title != lastSyncedMediaItemId.value}',
-      );
-
       if (syncEnabled &&
           musicInfo != null &&
           musicInfo.title.isNotEmpty &&
           musicInfo.title != lastSyncedMediaItemId.value) {
-        print('Updating title and artist');
         titleController.text = musicInfo.title;
         artistController.text = musicInfo.artist;
         lastSyncedMediaItemId.value = musicInfo.title;
-      } else {
-        print('Conditions not met, not updating');
       }
       return null;
     }, [syncEnabled, systemMusicAsync.data]);
 
     // 添加调试信息
     useEffect(() {
-      print('Sync enabled: $syncEnabled');
-      print('System music data: ${systemMusicAsync.data}');
-      print('Connection state: ${systemMusicAsync.connectionState}');
+      if (!(systemMusicAsync.connectionState != ConnectionState.active ||
+          systemMusicAsync.data == null ||
+          systemMusicAsync.data!.duration == 0)) {
+        print(
+          "title:${systemMusicAsync.data!.title},artist:${systemMusicAsync.data!.artist}, progress: ${systemMusicAsync.data!.elapsedTime / systemMusicAsync.data!.duration}",
+        );
+      }
       return null;
     }, [syncEnabled, systemMusicAsync.data]);
 

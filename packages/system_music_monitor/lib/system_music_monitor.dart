@@ -9,27 +9,22 @@ class SystemMusicMonitor {
   static Stream<SystemMusicInfo>? _stream;
 
   static Stream<SystemMusicInfo> get musicStream {
-    print('Getting musicStream, _stream is null: ${_stream == null}');
     _stream ??= _channel.receiveBroadcastStream().map((event) {
-      // print('Received event from native: $event');
-      print('Event type: ${event.runtimeType}');
       if (event == null) {
         print('Event is null, returning empty SystemMusicInfo');
         return SystemMusicInfo(
           title: '',
           artist: '',
           album: '',
+          duration: 0,
+          elapsedTime: 0,
+          isPlaying: false,
         );
       }
-      // print('Converting event to SystemMusicInfo: $event');
       final musicInfo =
           SystemMusicInfo.fromMap(Map<dynamic, dynamic>.from(event));
-      print('Created SystemMusicInfo: $musicInfo');
-      print('SystemMusicInfo title: ${musicInfo.title}');
-      print('SystemMusicInfo artist: ${musicInfo.artist}');
       return musicInfo;
     });
-    print('Returning stream: $_stream');
     return _stream!;
   }
 }
