@@ -40,13 +40,13 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
       ),
-      home: const LyricsSearchPage(),
+      home: LyricsSearchPage(),
     );
   }
 }
 
 class LyricsSearchPage extends HookConsumerWidget {
-  const LyricsSearchPage({super.key});
+  LyricsSearchPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -135,10 +135,51 @@ class LyricsSearchPage extends HookConsumerWidget {
   }
 
   Future<void> _initTray() async {
-    final iconPath = 'assets/tray_icon.png';
-    await trayManager.setIcon(iconPath);
+    await trayManager.removeIcon();
     await trayManager.setToolTip('LyricsKit Demo');
-    await trayManager.setTitle('LyricsKit Demo');
+    _updateTrayTitle('LyricsKit我很长很长很长长长LyricsKit我很长很长很长长长');
+  }
+
+  Timer? _titleScrollTimer;
+  int _titleScrollIndex = 0;
+  String _currentTitle = '';
+
+  void _updateTrayTitle(String title) {
+    _currentTitle = title;
+
+    if (title.length > 20) {
+      _scrollTrayTitle(title);
+    } else {
+      _titleScrollTimer?.cancel();
+      trayManager.setTitle(title);
+    }
+  }
+
+  void _scrollTrayTitle(String title) {
+    _titleScrollTimer?.cancel();
+    _titleScrollIndex = 0;
+
+    _titleScrollTimer = Timer.periodic(const Duration(milliseconds: 500), (
+      timer,
+    ) {
+      final displayLength = 20;
+      final startIndex = _titleScrollIndex % title.length;
+      var displayTitle = '';
+
+      if (startIndex + displayLength <= title.length) {
+        displayTitle = title.substring(startIndex, startIndex + displayLength);
+      } else {
+        final firstPart = title.substring(startIndex);
+        final secondPart = title.substring(
+          0,
+          startIndex + displayLength - title.length,
+        );
+        displayTitle = '$firstPart$secondPart';
+      }
+
+      trayManager.setTitle(displayTitle);
+      _titleScrollIndex++;
+    });
   }
 }
 
