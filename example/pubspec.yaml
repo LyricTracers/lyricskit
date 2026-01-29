@@ -51,6 +51,8 @@ dependencies:
   window_manager:
     path: ../packages/window_manager
 
+  go_router: ^17.0.1 
+
   freezed_annotation: ^3.0.0
   riverpod_annotation: ^4.0.0
 

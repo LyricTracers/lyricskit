@@ -6,7 +6,9 @@ import 'package:lyricskit/lyricskit.dart';
 import 'package:system_music_monitor/system_music_monitor.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:go_router/go_router.dart';
 import 'sync_enabled_provider.dart';
+import 'settings_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,13 +52,23 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (context, state) => LyricsSearchPage()),
+        GoRoute(
+          path: '/settings',
+          builder: (context, state) => const SettingsPage(),
+        ),
+      ],
+    );
+
+    return MaterialApp.router(
       title: 'LyricsKit Demo',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
       ),
-      home: LyricsSearchPage(),
+      routerConfig: router,
     );
   }
 }
@@ -116,7 +128,11 @@ class LyricsSearchPage extends HookConsumerWidget
               });
         }
       }
-      // print("musicInfo: $musicInfo");
+      return null;
+    }, [syncEnabled, systemMusicAsync.data?.title, syncedLyrics.value]);
+
+    useEffect(() {
+      final musicInfo = systemMusicAsync.data;
       if (syncEnabled && musicInfo != null && syncedLyrics.value != null) {
         final lineIndex = syncedLyrics.value!.lineIndexAt(
           musicInfo.elapsedTime,
@@ -131,12 +147,14 @@ class LyricsSearchPage extends HookConsumerWidget
           trayTitle.value = currentLine.content;
         } else {
           // print('No valid line, showing LyricsKit');
-          trayTitle.value = 'LyricsKit';
+          trayTitle.value = musicInfo.title;
         }
       } else {
         currentLineIndex.value = null;
         // print('Sync disabled or no lyrics/music info, showing LyricsKit');
-        trayTitle.value = 'LyricsKit';
+        trayTitle.value = syncEnabled && musicInfo != null
+            ? musicInfo.title
+            : 'LyricsKit';
       }
 
       return null;
@@ -226,16 +244,20 @@ class LyricsSearchPage extends HookConsumerWidget
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('LyricsKit Demo'),
+        title: const Text('LyricsKit'),
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings),
+            onPressed: () => context.push('/settings'),
+          ),
+        ],
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _ProviderSelector(),
-            const SizedBox(height: 16),
             _SearchForm(
               titleController: titleController,
               artistController: artistController,
@@ -469,80 +491,6 @@ class _SearchFormState extends State<_SearchForm> {
                 minimumSize: const Size(double.infinity, 48),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ProviderSelector extends ConsumerWidget {
-  const _ProviderSelector();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final providerSelection = ref.watch(
-      lyricsProviderSelectionProvider.notifier,
-    );
-    final selectedProviders = ref.watch(lyricsProviderSelectionProvider);
-    final syncEnabled = ref.watch(syncEnabledProvider);
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('选择歌词来源', style: Theme.of(context).textTheme.titleMedium),
-                Row(
-                  children: [
-                    TextButton(
-                      onPressed: providerSelection.selectAll,
-                      child: const Text('全选'),
-                    ),
-                    TextButton(
-                      onPressed: providerSelection.clearAll,
-                      child: const Text('清空'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            SwitchListTile(
-              title: const Text('自动同步播放信息'),
-              subtitle: const Text('开启后将自动填充歌曲名和歌手'),
-              value: syncEnabled,
-              onChanged: (value) {
-                ref.read(syncEnabledProvider.notifier).toggle(value);
-              },
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: LyricsProviderType.values.map((provider) {
-                final isSelected = selectedProviders.contains(provider);
-                return FilterChip(
-                  label: Text(provider.displayName),
-                  selected: isSelected,
-                  onSelected: (_) => providerSelection.toggleProvider(provider),
-                  selectedColor: Theme.of(context).colorScheme.primary,
-                  checkmarkColor: Colors.white,
-                );
-              }).toList(),
-            ),
-            if (selectedProviders.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 8.0),
-                child: Text(
-                  '未选择任何来源，将使用所有来源',
-                  style: TextStyle(color: Colors.grey[600], fontSize: 12),
-                ),
-              ),
           ],
         ),
       ),
