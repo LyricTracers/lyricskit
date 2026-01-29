@@ -5,11 +5,13 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:lyricskit/lyricskit.dart';
 import 'package:system_music_monitor/system_music_monitor.dart';
 import 'package:tray_manager/tray_manager.dart';
+import 'package:window_manager/window_manager.dart';
 import 'sync_enabled_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Rhttp.init();
+  await windowManager.ensureInitialized();
 
   final httpClient = HttpClientWrapper(
     retryInterceptor: RetryInterceptor(
@@ -20,6 +22,17 @@ void main() async {
       },
     ),
   );
+
+  final windowOptions = const WindowOptions(
+    size: Size(800, 800),
+    center: true,
+    backgroundColor: Colors.transparent,
+    skipTaskbar: false,
+    titleBarStyle: TitleBarStyle.hidden,
+    windowButtonVisibility: true,
+  );
+
+  await windowManager.waitUntilReadyToShow(windowOptions, () async {});
 
   runApp(
     ProviderScope(
@@ -45,7 +58,7 @@ class MyApp extends StatelessWidget {
   }
 }
 
-class LyricsSearchPage extends HookConsumerWidget {
+class LyricsSearchPage extends HookConsumerWidget implements TrayListener {
   LyricsSearchPage({super.key});
 
   @override
@@ -75,7 +88,7 @@ class LyricsSearchPage extends HookConsumerWidget {
 
     useEffect(() {
       _initTray();
-      return null;
+      return () => {trayManager.removeListener(this)};
     }, []);
 
     final search = useCallback(() async {
@@ -135,9 +148,47 @@ class LyricsSearchPage extends HookConsumerWidget {
   }
 
   Future<void> _initTray() async {
+    trayManager.addListener(this);
     await trayManager.removeIcon();
+    // await trayManager.setIcon('assets/tray_icon.png');
     await trayManager.setToolTip('LyricsKit Demo');
     _updateTrayTitle('LyricsKit我很长很长很长长长LyricsKit我很长很长很长长长');
+
+    final menu = Menu(
+      items: [
+        MenuItem(
+          key: 'show_window',
+          label: '显示窗口',
+          onClick: (menuItem) {
+            windowManager.show();
+            windowManager.focus();
+          },
+        ),
+        MenuItem(
+          key: 'hide_window',
+          label: '隐藏窗口',
+          onClick: (menuItem) async {
+            await windowManager.hide();
+          },
+        ),
+        MenuItem(
+          key: 'minimize_window',
+          label: '最小化窗口',
+          onClick: (menuItem) {
+            windowManager.minimize();
+          },
+        ),
+        MenuItem.separator(),
+        MenuItem(
+          key: 'quit',
+          label: '退出',
+          onClick: (menuItem) {
+            windowManager.destroy();
+          },
+        ),
+      ],
+    );
+    await trayManager.setContextMenu(menu);
   }
 
   Timer? _titleScrollTimer;
@@ -180,6 +231,33 @@ class LyricsSearchPage extends HookConsumerWidget {
       trayManager.setTitle(displayTitle);
       _titleScrollIndex++;
     });
+  }
+
+  @override
+  void onTrayIconMouseDown() {
+    // TODO: implement onTrayIconMouseDown
+    print("onTrayIconMouseDown");
+    trayManager.popUpContextMenu();
+  }
+
+  @override
+  void onTrayIconMouseUp() {
+    // TODO: implement onTrayIconMouseUp
+  }
+
+  @override
+  void onTrayIconRightMouseDown() {
+    // TODO: implement onTrayIconRightMouseDown
+  }
+
+  @override
+  void onTrayIconRightMouseUp() {
+    // TODO: implement onTrayIconRightMouseUp
+  }
+
+  @override
+  void onTrayMenuItemClick(MenuItem menuItem) {
+    // TODO: implement onTrayMenuItemClick
   }
 }
 
