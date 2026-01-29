@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:lyricskit/lyricskit.dart';
 import 'package:system_music_monitor/system_music_monitor.dart';
+import 'package:tray_manager/tray_manager.dart';
 import 'sync_enabled_provider.dart';
 
 void main() async {
@@ -71,17 +73,10 @@ class LyricsSearchPage extends HookConsumerWidget {
       return null;
     }, [syncEnabled, systemMusicAsync.data]);
 
-    // 添加调试信息
     useEffect(() {
-      if (!(systemMusicAsync.connectionState != ConnectionState.active ||
-          systemMusicAsync.data == null ||
-          systemMusicAsync.data!.duration == 0)) {
-        print(
-          "title:${systemMusicAsync.data!.title},artist:${systemMusicAsync.data!.artist}, progress: ${systemMusicAsync.data!.elapsedTime / systemMusicAsync.data!.duration}",
-        );
-      }
+      _initTray();
       return null;
-    }, [syncEnabled, systemMusicAsync.data]);
+    }, []);
 
     final search = useCallback(() async {
       final title = titleController.text.trim();
@@ -137,6 +132,13 @@ class LyricsSearchPage extends HookConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _initTray() async {
+    final iconPath = 'assets/tray_icon.png';
+    await trayManager.setIcon(iconPath);
+    await trayManager.setToolTip('LyricsKit Demo');
+    await trayManager.setTitle('LyricsKit Demo');
   }
 }
 
@@ -481,12 +483,10 @@ class _LyricsView extends StatelessWidget {
       (line) => line.attachments.timetag != null,
     );
 
-    print('检测逐字歌词: hasInlineTimeTag=$hasInlineTimeTag');
     if (hasInlineTimeTag) {
       final linesWithTimetag = lyrics.lines
           .where((line) => line.attachments.timetag != null)
           .length;
-      print('包含逐字数据的行数: $linesWithTimetag / ${lyrics.length}');
     }
 
     return Card(
@@ -505,7 +505,6 @@ class _LyricsView extends StatelessWidget {
                   Switch(
                     value: showInlineTimeTag.value,
                     onChanged: (value) {
-                      print('切换逐字歌词: $value');
                       showInlineTimeTag.value = value;
                     },
                   ),
@@ -649,11 +648,6 @@ class _InlineTimeTagContent extends StatelessWidget {
     final text = line.content;
     final tags = timetag.tags;
 
-    print('逐字数据: text="$text", tags=${tags.length}');
-    for (final tag in tags) {
-      print('  - index=${tag.index}, time=${tag.time}');
-    }
-
     if (tags.isEmpty) {
       return Text(text, style: const TextStyle(fontSize: 16));
     }
@@ -669,12 +663,13 @@ class _InlineTimeTagContent extends StatelessWidget {
       final char = tag.index < text.length
           ? text.substring(tag.index, tag.index + 1)
           : '';
+
       textSpans.add(
         TextSpan(
           text: char,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
-            color: Colors.blue,
+            color: Theme.of(context).colorScheme.primary,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -687,11 +682,6 @@ class _InlineTimeTagContent extends StatelessWidget {
       textSpans.add(TextSpan(text: text.substring(currentIndex)));
     }
 
-    return RichText(
-      text: TextSpan(
-        style: const TextStyle(fontSize: 16, color: Colors.black),
-        children: textSpans,
-      ),
-    );
+    return RichText(text: TextSpan(children: textSpans));
   }
 }

@@ -45,6 +45,9 @@ dependencies:
   system_music_monitor:
     path: ../packages/system_music_monitor
 
+  tray_manager:
+    path: ../packages/tray_manager
+
   freezed_annotation: ^3.0.0
   riverpod_annotation: ^4.0.0
 
