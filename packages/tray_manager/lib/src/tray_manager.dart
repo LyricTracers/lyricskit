@@ -148,7 +148,9 @@ class TrayManager {
   ///
   /// @platforms macos
   Future<void> removeIcon() async {
-    await _channel.invokeMethod('removeIcon');
+    if (defaultTargetPlatform == TargetPlatform.macOS) {
+      await _channel.invokeMethod('removeIcon');
+    }
   }
 
   /// Sets the icon position of the tray icon.
