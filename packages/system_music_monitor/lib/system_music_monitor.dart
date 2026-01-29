@@ -23,6 +23,7 @@ class SystemMusicMonitor {
       }
       final musicInfo =
           SystemMusicInfo.fromMap(Map<dynamic, dynamic>.from(event));
+      // print('Received music info: $musicInfo');
       return musicInfo;
     });
     return _stream!;

@@ -72,6 +72,10 @@ class LyricsSearchPage extends HookConsumerWidget implements TrayListener {
     final systemMusicStream = SystemMusicMonitor.musicStream;
     final systemMusicAsync = useStream(systemMusicStream);
     final lastSyncedMediaItemId = useState<String?>(null);
+    final syncedLyrics = useState<Lyrics?>(null);
+    final trayTitle = useState<String>('LyricsKit');
+    final titleScrollTimer = useState<Timer?>(null);
+    final titleScrollIndex = useState<int>(0);
 
     useEffect(() {
       final musicInfo = systemMusicAsync.data;
@@ -82,9 +86,87 @@ class LyricsSearchPage extends HookConsumerWidget implements TrayListener {
         titleController.text = musicInfo.title;
         artistController.text = musicInfo.artist;
         lastSyncedMediaItemId.value = musicInfo.title;
+        syncedLyrics.value = null;
+
+        final title = musicInfo.title.trim();
+        final artist = musicInfo.artist.trim();
+        if (title.isNotEmpty) {
+          final request = LyricsSearchRequest(
+            searchTerm: SearchTerm.info(title: title, artist: artist),
+          );
+          ref.read(combinedSearchProvider(request).future).then((lyrics) {
+            if (lyrics.isNotEmpty) {
+              syncedLyrics.value = lyrics[0];
+            }
+          });
+        }
       }
+      // print("musicInfo: $musicInfo");
+      if (syncEnabled && musicInfo != null && syncedLyrics.value != null) {
+        final lineIndex = syncedLyrics.value!.lineIndexAt(
+          musicInfo.elapsedTime,
+        );
+        // print('Line index: $lineIndex');
+        if (lineIndex != null &&
+            lineIndex >= 0 &&
+            lineIndex < syncedLyrics.value!.lines.length) {
+          final currentLine = syncedLyrics.value!.lines[lineIndex];
+          // print('Current line: ${currentLine.content}');
+          trayTitle.value = currentLine.content;
+        } else {
+          // print('No valid line, showing LyricsKit');
+          trayTitle.value = 'LyricsKit';
+        }
+      } else {
+        // print('Sync disabled or no lyrics/music info, showing LyricsKit');
+        trayTitle.value = 'LyricsKit';
+      }
+
       return null;
-    }, [syncEnabled, systemMusicAsync.data]);
+    }, [syncEnabled, systemMusicAsync.data, syncedLyrics.value]);
+
+    useEffect(() {
+      void updateTrayTitle(String title) {
+        if (title.length > 20) {
+          titleScrollTimer.value?.cancel();
+          titleScrollIndex.value = 0;
+          titleScrollTimer.value = Timer.periodic(
+            const Duration(milliseconds: 500),
+            (timer) {
+              final displayLength = 20;
+              final startIndex = titleScrollIndex.value % title.length;
+              var displayTitle = '';
+
+              if (startIndex + displayLength <= title.length) {
+                displayTitle = title.substring(
+                  startIndex,
+                  startIndex + displayLength,
+                );
+              } else {
+                final firstPart = title.substring(startIndex);
+                final secondPart = title.substring(
+                  0,
+                  startIndex + displayLength - title.length,
+                );
+                displayTitle = '$firstPart$secondPart';
+              }
+
+              trayManager.setTitle(displayTitle);
+              titleScrollIndex.value++;
+            },
+          );
+        } else {
+          titleScrollTimer.value?.cancel();
+          trayManager.setTitle(title);
+        }
+      }
+
+      updateTrayTitle(trayTitle.value);
+
+      return () {
+        titleScrollTimer.value?.cancel();
+      };
+    }, [trayTitle.value]);
 
     useEffect(() {
       _initTray();
@@ -136,6 +218,11 @@ class LyricsSearchPage extends HookConsumerWidget implements TrayListener {
                 lyricsAsync: lyricsAsync.value,
                 selectedIndex: selectedIndex,
                 showInlineTimeTag: showInlineTimeTag,
+                onLyricsSelected: (lyrics) {
+                  if (syncEnabled) {
+                    syncedLyrics.value = lyrics;
+                  }
+                },
               ),
             ),
           ],
@@ -193,7 +280,7 @@ class LyricsSearchPage extends HookConsumerWidget implements TrayListener {
     await trayManager.removeIcon();
     // await trayManager.setIcon('assets/tray_icon.png');
     await trayManager.setToolTip('LyricsKit Demo');
-    _updateTrayTitle('LyricsKit');
+    await trayManager.setTitle('LyricsKit');
     await _updateMenu();
   }
 
@@ -201,48 +288,6 @@ class LyricsSearchPage extends HookConsumerWidget implements TrayListener {
     final isSkipTaskbar = await windowManager.isSkipTaskbar();
     final menu = _buildMenu(isSkipTaskbar ? '显示任务栏' : '隐藏任务栏');
     await trayManager.setContextMenu(menu);
-  }
-
-  Timer? _titleScrollTimer;
-  int _titleScrollIndex = 0;
-  String _currentTitle = '';
-
-  void _updateTrayTitle(String title) {
-    _currentTitle = title;
-
-    if (title.length > 20) {
-      _scrollTrayTitle(title);
-    } else {
-      _titleScrollTimer?.cancel();
-      trayManager.setTitle(title);
-    }
-  }
-
-  void _scrollTrayTitle(String title) {
-    _titleScrollTimer?.cancel();
-    _titleScrollIndex = 0;
-
-    _titleScrollTimer = Timer.periodic(const Duration(milliseconds: 500), (
-      timer,
-    ) {
-      final displayLength = 20;
-      final startIndex = _titleScrollIndex % title.length;
-      var displayTitle = '';
-
-      if (startIndex + displayLength <= title.length) {
-        displayTitle = title.substring(startIndex, startIndex + displayLength);
-      } else {
-        final firstPart = title.substring(startIndex);
-        final secondPart = title.substring(
-          0,
-          startIndex + displayLength - title.length,
-        );
-        displayTitle = '$firstPart$secondPart';
-      }
-
-      trayManager.setTitle(displayTitle);
-      _titleScrollIndex++;
-    });
   }
 
   @override
@@ -428,11 +473,13 @@ class _LyricsContent extends StatelessWidget {
   final AsyncValue<List<Lyrics>> lyricsAsync;
   final ValueNotifier<int> selectedIndex;
   final ValueNotifier<bool> showInlineTimeTag;
+  final Function(Lyrics)? onLyricsSelected;
 
   const _LyricsContent({
     required this.lyricsAsync,
     required this.selectedIndex,
     required this.showInlineTimeTag,
+    this.onLyricsSelected,
   });
 
   @override
@@ -446,6 +493,7 @@ class _LyricsContent extends StatelessWidget {
           lyrics: lyrics,
           selectedIndex: selectedIndex,
           showInlineTimeTag: showInlineTimeTag,
+          onLyricsSelected: onLyricsSelected,
         );
       },
       loading: () => const _LoadingState(),
@@ -512,11 +560,13 @@ class _LyricsListView extends StatelessWidget {
   final List<Lyrics> lyrics;
   final ValueNotifier<int> selectedIndex;
   final ValueNotifier<bool> showInlineTimeTag;
+  final Function(Lyrics)? onLyricsSelected;
 
   const _LyricsListView({
     required this.lyrics,
     required this.selectedIndex,
     required this.showInlineTimeTag,
+    this.onLyricsSelected,
   });
 
   @override
@@ -541,6 +591,7 @@ class _LyricsListView extends StatelessWidget {
                   child: _SongList(
                     lyrics: lyrics,
                     selectedIndex: selectedIndex,
+                    onLyricsSelected: onLyricsSelected,
                   ),
                 ),
               ],
@@ -562,8 +613,13 @@ class _LyricsListView extends StatelessWidget {
 class _SongList extends StatelessWidget {
   final List<Lyrics> lyrics;
   final ValueNotifier<int> selectedIndex;
+  final Function(Lyrics)? onLyricsSelected;
 
-  const _SongList({required this.lyrics, required this.selectedIndex});
+  const _SongList({
+    required this.lyrics,
+    required this.selectedIndex,
+    this.onLyricsSelected,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -593,7 +649,10 @@ class _SongList extends StatelessWidget {
             ],
           ),
           selected: isSelected,
-          onTap: () => selectedIndex.value = index,
+          onTap: () {
+            selectedIndex.value = index;
+            onLyricsSelected?.call(lyricsItem);
+          },
         );
       },
     );
