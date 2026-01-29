@@ -27,7 +27,7 @@ void main() async {
     size: Size(800, 800),
     center: true,
     backgroundColor: Colors.transparent,
-    skipTaskbar: true,
+    skipTaskbar: false,
     titleBarStyle: TitleBarStyle.hidden,
     windowButtonVisibility: true,
   );
@@ -147,14 +147,8 @@ class LyricsSearchPage extends HookConsumerWidget implements TrayListener {
     );
   }
 
-  Future<void> _initTray() async {
-    trayManager.addListener(this);
-    await trayManager.removeIcon();
-    // await trayManager.setIcon('assets/tray_icon.png');
-    await trayManager.setToolTip('LyricsKit Demo');
-    _updateTrayTitle('LyricsKit我很长很长很长长长LyricsKit我很长很长很长长长');
-
-    final menu = Menu(
+  Menu _buildMenu(String hideTaskBarLabel) {
+    return Menu(
       items: [
         MenuItem(
           key: 'show_window',
@@ -165,10 +159,17 @@ class LyricsSearchPage extends HookConsumerWidget implements TrayListener {
           },
         ),
         MenuItem(
-          key: 'hide_window',
-          label: '隐藏窗口',
+          key: 'hide_taskbar',
+          label: hideTaskBarLabel,
           onClick: (menuItem) async {
-            await windowManager.hide();
+            if (await windowManager.isSkipTaskbar()) {
+              windowManager.setSkipTaskbar(false);
+              hideTaskBarLabel = '隐藏任务栏';
+            } else {
+              windowManager.setSkipTaskbar(true);
+              hideTaskBarLabel = '显示任务栏';
+            }
+            await _updateMenu();
           },
         ),
         MenuItem(
@@ -188,6 +189,20 @@ class LyricsSearchPage extends HookConsumerWidget implements TrayListener {
         ),
       ],
     );
+  }
+
+  Future<void> _initTray() async {
+    trayManager.addListener(this);
+    await trayManager.removeIcon();
+    // await trayManager.setIcon('assets/tray_icon.png');
+    await trayManager.setToolTip('LyricsKit Demo');
+    _updateTrayTitle('LyricsKit我很长很长很长长长LyricsKit我很长很长很长长长');
+    await _updateMenu();
+  }
+
+  Future<void> _updateMenu() async {
+    final isSkipTaskbar = await windowManager.isSkipTaskbar();
+    final menu = _buildMenu(isSkipTaskbar ? '显示任务栏' : '隐藏任务栏');
     await trayManager.setContextMenu(menu);
   }
 
