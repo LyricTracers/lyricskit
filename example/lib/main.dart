@@ -27,7 +27,7 @@ void main() async {
     size: Size(800, 800),
     center: true,
     backgroundColor: Colors.transparent,
-    skipTaskbar: false,
+    skipTaskbar: true,
     titleBarStyle: TitleBarStyle.hidden,
     windowButtonVisibility: true,
   );
