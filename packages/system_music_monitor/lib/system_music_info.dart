@@ -19,7 +19,7 @@ class SystemMusicInfo {
 
   @override
   String toString() {
-    return 'SystemMusicInfo(title: $title, artist: $artist, album: $album, isPlaying: $isPlaying, elapsedTime: $elapsedTime)';
+    return 'SystemMusicInfo(title: $title, artist: $artist, album: $album, isPlaying: $isPlaying, duration: $duration, elapsedTime: $elapsedTime)';
   }
 
   factory SystemMusicInfo.fromMap(Map<dynamic, dynamic> map) {
