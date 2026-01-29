@@ -42,6 +42,12 @@ dependencies:
 
   cupertino_icons: ^1.0.8
 
+  system_music_monitor:
+    path: ../packages/system_music_monitor
+
+  freezed_annotation: ^3.0.0
+  riverpod_annotation: ^4.0.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -52,6 +58,10 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  riverpod_generator: ^4.0.0
+  build_runner: ^2.4.0
+  freezed: ^3.2.0
+  json_serializable: ^6.7.0 
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

@@ -2,20 +2,26 @@ PODS:
   - FlutterMacOS (1.0.0)
   - rhttp (0.0.1):
     - FlutterMacOS
+  - system_music_monitor (0.0.1):
+    - FlutterMacOS (>= 1.0.0)
 
 DEPENDENCIES:
   - FlutterMacOS (from `Flutter/ephemeral`)
   - rhttp (from `Flutter/ephemeral/.symlinks/plugins/rhttp/macos`)
+  - system_music_monitor (from `Flutter/ephemeral/.symlinks/plugins/system_music_monitor/macos`)
 
 EXTERNAL SOURCES:
   FlutterMacOS:
     :path: Flutter/ephemeral
   rhttp:
     :path: Flutter/ephemeral/.symlinks/plugins/rhttp/macos
+  system_music_monitor:
+    :path: Flutter/ephemeral/.symlinks/plugins/system_music_monitor/macos
 
 SPEC CHECKSUMS:
   FlutterMacOS: d0db08ddef1a9af05a5ec4b724367152bb0500b1
   rhttp: 08d791d6373089de796318f4cfb172cbcf34e78b
+  system_music_monitor: 09c6cdf0d4b3a6e2b4324872c0dbe4330a590109
 
 PODFILE CHECKSUM: 54d867c82ac51cbd61b565781b9fada492027009
 

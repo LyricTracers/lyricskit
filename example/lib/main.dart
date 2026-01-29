@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:lyricskit/lyricskit.dart';
+import 'package:system_music_monitor/system_music_monitor.dart';
+import 'sync_enabled_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -51,6 +53,44 @@ class LyricsSearchPage extends HookConsumerWidget {
     final lyricsAsync = useState<AsyncValue<List<Lyrics>>>(const AsyncData([]));
     final selectedIndex = useState<int>(0);
     final showInlineTimeTag = useState<bool>(false);
+    final syncEnabled = ref.watch(syncEnabledProvider);
+    final systemMusicStream = SystemMusicMonitor.musicStream;
+    final systemMusicAsync = useStream(systemMusicStream);
+    final lastSyncedMediaItemId = useState<String?>(null);
+
+    useEffect(() {
+      final musicInfo = systemMusicAsync.data;
+      print('useEffect triggered');
+      print('syncEnabled: $syncEnabled');
+      print('musicInfo: $musicInfo');
+      print('musicInfo?.title: ${musicInfo?.title}');
+      print('musicInfo?.title.isNotEmpty: ${musicInfo?.title.isNotEmpty}');
+      print('lastSyncedMediaItemId.value: ${lastSyncedMediaItemId.value}');
+      print(
+        'musicInfo?.title != lastSyncedMediaItemId.value: ${musicInfo?.title != lastSyncedMediaItemId.value}',
+      );
+
+      if (syncEnabled &&
+          musicInfo != null &&
+          musicInfo.title.isNotEmpty &&
+          musicInfo.title != lastSyncedMediaItemId.value) {
+        print('Updating title and artist');
+        titleController.text = musicInfo.title;
+        artistController.text = musicInfo.artist;
+        lastSyncedMediaItemId.value = musicInfo.title;
+      } else {
+        print('Conditions not met, not updating');
+      }
+      return null;
+    }, [syncEnabled, systemMusicAsync.data]);
+
+    // 添加调试信息
+    useEffect(() {
+      print('Sync enabled: $syncEnabled');
+      print('System music data: ${systemMusicAsync.data}');
+      print('Connection state: ${systemMusicAsync.connectionState}');
+      return null;
+    }, [syncEnabled, systemMusicAsync.data]);
 
     final search = useCallback(() async {
       final title = titleController.text.trim();
@@ -89,6 +129,10 @@ class LyricsSearchPage extends HookConsumerWidget {
               titleController: titleController,
               artistController: artistController,
               onSearch: search,
+              syncEnabled: syncEnabled,
+              onUserEdited: () {
+                ref.read(syncEnabledProvider.notifier).toggle(false);
+              },
             ),
             const SizedBox(height: 16),
             Expanded(
@@ -105,16 +149,27 @@ class LyricsSearchPage extends HookConsumerWidget {
   }
 }
 
-class _SearchForm extends StatelessWidget {
+class _SearchForm extends StatefulWidget {
   final TextEditingController titleController;
   final TextEditingController artistController;
   final VoidCallback onSearch;
+  final bool syncEnabled;
+  final VoidCallback onUserEdited;
 
   const _SearchForm({
     required this.titleController,
     required this.artistController,
     required this.onSearch,
+    required this.syncEnabled,
+    required this.onUserEdited,
   });
+
+  @override
+  State<_SearchForm> createState() => _SearchFormState();
+}
+
+class _SearchFormState extends State<_SearchForm> {
+  bool _hasUserEdited = false;
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +179,7 @@ class _SearchForm extends StatelessWidget {
         child: Column(
           children: [
             TextField(
-              controller: titleController,
+              controller: widget.titleController,
               decoration: const InputDecoration(
                 labelText: '歌曲标题',
                 hintText: '输入歌曲标题',
@@ -132,10 +187,16 @@ class _SearchForm extends StatelessWidget {
                 border: OutlineInputBorder(),
               ),
               textInputAction: TextInputAction.next,
+              onChanged: (_) {
+                if (widget.syncEnabled && !_hasUserEdited) {
+                  _hasUserEdited = true;
+                  widget.onUserEdited();
+                }
+              },
             ),
             const SizedBox(height: 16),
             TextField(
-              controller: artistController,
+              controller: widget.artistController,
               decoration: const InputDecoration(
                 labelText: '艺术家',
                 hintText: '输入艺术家名称',
@@ -143,11 +204,17 @@ class _SearchForm extends StatelessWidget {
                 border: OutlineInputBorder(),
               ),
               textInputAction: TextInputAction.search,
-              onSubmitted: (_) => onSearch(),
+              onSubmitted: (_) => widget.onSearch(),
+              onChanged: (_) {
+                if (widget.syncEnabled && !_hasUserEdited) {
+                  _hasUserEdited = true;
+                  widget.onUserEdited();
+                }
+              },
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
-              onPressed: onSearch,
+              onPressed: widget.onSearch,
               icon: const Icon(Icons.search),
               label: const Text('搜索歌词'),
               style: ElevatedButton.styleFrom(
@@ -162,12 +229,15 @@ class _SearchForm extends StatelessWidget {
 }
 
 class _ProviderSelector extends ConsumerWidget {
+  const _ProviderSelector();
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final providerSelection = ref.watch(
       lyricsProviderSelectionProvider.notifier,
     );
     final selectedProviders = ref.watch(lyricsProviderSelectionProvider);
+    final syncEnabled = ref.watch(syncEnabledProvider);
 
     return Card(
       child: Padding(
@@ -192,6 +262,15 @@ class _ProviderSelector extends ConsumerWidget {
                   ],
                 ),
               ],
+            ),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              title: const Text('自动同步播放信息'),
+              subtitle: const Text('开启后将自动填充歌曲名和歌手'),
+              value: syncEnabled,
+              onChanged: (value) {
+                ref.read(syncEnabledProvider.notifier).toggle(value);
+              },
             ),
             const SizedBox(height: 8),
             Wrap(
