@@ -80,6 +80,7 @@ class LyricsSearchPage extends HookConsumerWidget
     final trayTitle = useState<String>('LyricsKit');
     final titleScrollTimer = useState<Timer?>(null);
     final titleScrollIndex = useState<int>(0);
+    final currentLineIndex = useState<int?>(null);
 
     useEffect(() {
       final musicInfo = systemMusicAsync.data;
@@ -119,6 +120,7 @@ class LyricsSearchPage extends HookConsumerWidget
         final lineIndex = syncedLyrics.value!.lineIndexAt(
           musicInfo.elapsedTime,
         );
+        currentLineIndex.value = lineIndex;
         // print('Line index: $lineIndex');
         if (lineIndex != null &&
             lineIndex >= 0 &&
@@ -131,6 +133,7 @@ class LyricsSearchPage extends HookConsumerWidget
           trayTitle.value = 'LyricsKit';
         }
       } else {
+        currentLineIndex.value = null;
         // print('Sync disabled or no lyrics/music info, showing LyricsKit');
         trayTitle.value = 'LyricsKit';
       }
@@ -247,6 +250,7 @@ class LyricsSearchPage extends HookConsumerWidget
                     syncedLyrics.value = lyrics;
                   }
                 },
+                currentLineIndex: currentLineIndex,
               ),
             ),
           ],
@@ -548,12 +552,14 @@ class _LyricsContent extends StatelessWidget {
   final ValueNotifier<int> selectedIndex;
   final ValueNotifier<bool> showInlineTimeTag;
   final Function(Lyrics)? onLyricsSelected;
+  final ValueNotifier<int?> currentLineIndex;
 
   const _LyricsContent({
     required this.lyricsAsync,
     required this.selectedIndex,
     required this.showInlineTimeTag,
     this.onLyricsSelected,
+    required this.currentLineIndex,
   });
 
   @override
@@ -568,6 +574,7 @@ class _LyricsContent extends StatelessWidget {
           selectedIndex: selectedIndex,
           showInlineTimeTag: showInlineTimeTag,
           onLyricsSelected: onLyricsSelected,
+          currentLineIndex: currentLineIndex,
         );
       },
       loading: () => const _LoadingState(),
@@ -635,12 +642,14 @@ class _LyricsListView extends StatelessWidget {
   final ValueNotifier<int> selectedIndex;
   final ValueNotifier<bool> showInlineTimeTag;
   final Function(Lyrics)? onLyricsSelected;
+  final ValueNotifier<int?> currentLineIndex;
 
   const _LyricsListView({
     required this.lyrics,
     required this.selectedIndex,
     required this.showInlineTimeTag,
     this.onLyricsSelected,
+    required this.currentLineIndex,
   });
 
   @override
@@ -677,6 +686,7 @@ class _LyricsListView extends StatelessWidget {
           child: _LyricsView(
             lyrics: lyrics[selectedIndex.value],
             showInlineTimeTag: showInlineTimeTag,
+            currentLineIndex: currentLineIndex,
           ),
         ),
       ],
@@ -702,31 +712,39 @@ class _SongList extends StatelessWidget {
       itemBuilder: (context, index) {
         final lyricsItem = lyrics[index];
         final isSelected = index == selectedIndex.value;
-        return ListTile(
-          title: Text(
-            lyricsItem.idTags[IDTagKey('title')] ?? '未知歌曲',
-            style: TextStyle(
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        return Container(
+          color: isSelected
+              ? Theme.of(context).colorScheme.primary.withOpacity(0.12)
+              : Colors.transparent,
+          child: ListTile(
+            title: Text(
+              lyricsItem.idTags[IDTagKey('title')] ?? '未知歌曲',
+              style: TextStyle(
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                color: isSelected
+                    ? Theme.of(context).colorScheme.primary
+                    : null,
+              ),
             ),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  lyricsItem.idTags[IDTagKey('artist')] ?? '未知艺人',
+                  style: TextStyle(color: Colors.grey[600]),
+                ),
+                Text(
+                  lyricsItem.idTags[IDTagKey('source')] ?? '未知来源',
+                  style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                ),
+              ],
+            ),
+            selected: isSelected,
+            onTap: () {
+              selectedIndex.value = index;
+              onLyricsSelected?.call(lyricsItem);
+            },
           ),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                lyricsItem.idTags[IDTagKey('artist')] ?? '未知艺人',
-                style: TextStyle(color: Colors.grey[600]),
-              ),
-              Text(
-                lyricsItem.idTags[IDTagKey('source')] ?? '未知来源',
-                style: TextStyle(color: Colors.grey[500], fontSize: 12),
-              ),
-            ],
-          ),
-          selected: isSelected,
-          onTap: () {
-            selectedIndex.value = index;
-            onLyricsSelected?.call(lyricsItem);
-          },
         );
       },
     );
@@ -736,8 +754,13 @@ class _SongList extends StatelessWidget {
 class _LyricsView extends StatelessWidget {
   final Lyrics lyrics;
   final ValueNotifier<bool> showInlineTimeTag;
+  final ValueNotifier<int?> currentLineIndex;
 
-  const _LyricsView({required this.lyrics, required this.showInlineTimeTag});
+  const _LyricsView({
+    required this.lyrics,
+    required this.showInlineTimeTag,
+    required this.currentLineIndex,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -780,6 +803,7 @@ class _LyricsView extends StatelessWidget {
             child: _LyricsContentList(
               lyrics: lyrics,
               showInlineTimeTag: showInlineTimeTag.value,
+              currentLineIndex: currentLineIndex.value,
             ),
           ),
         ],
@@ -818,80 +842,159 @@ class _LyricsHeader extends StatelessWidget {
   }
 }
 
-class _LyricsContentList extends StatelessWidget {
+class _LyricsContentList extends StatefulWidget {
   final Lyrics lyrics;
   final bool showInlineTimeTag;
+  final int? currentLineIndex;
 
   const _LyricsContentList({
     required this.lyrics,
     required this.showInlineTimeTag,
+    this.currentLineIndex,
   });
+
+  @override
+  State<_LyricsContentList> createState() => _LyricsContentListState();
+}
+
+class _LyricsContentListState extends State<_LyricsContentList> {
+  final ScrollController _scrollController = ScrollController();
+  final Map<int, GlobalKey> _rowKeys = {};
+
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  @override
+  void didUpdateWidget(_LyricsContentList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.currentLineIndex != null &&
+        widget.currentLineIndex != oldWidget.currentLineIndex) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _scrollToCurrentLine();
+      });
+    }
+  }
+
+  void _scrollToCurrentLine() {
+    if (widget.currentLineIndex != null) {
+      final index = widget.currentLineIndex!;
+      final key = _rowKeys[index];
+
+      if (key != null && key.currentContext != null) {
+        Scrollable.ensureVisible(
+          key.currentContext!,
+          alignment: 0.5,
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return ListView.builder(
+      controller: _scrollController,
       padding: const EdgeInsets.symmetric(vertical: 8.0),
-      itemCount: lyrics.length,
+      itemCount: widget.lyrics.length,
       itemBuilder: (context, index) {
-        final line = lyrics.lines[index];
+        final line = widget.lyrics.lines[index];
         final translation = line.attachments.translation();
         final romaji = line.attachments.romaji;
         final timetag = line.attachments.timetag;
+        final isCurrentLine = widget.currentLineIndex == index;
 
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 80,
-                child: Text(
-                  line.timeTag,
-                  style: TextStyle(
-                    color: Colors.grey[600],
-                    fontFamily: 'monospace',
+        _rowKeys.putIfAbsent(index, () => GlobalKey());
+
+        return Container(
+          key: _rowKeys[index],
+          color: isCurrentLine
+              ? Theme.of(context).colorScheme.primary.withOpacity(0.15)
+              : Colors.transparent,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16.0,
+              vertical: 4.0,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 80,
+                  child: Text(
+                    line.timeTag,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: isCurrentLine
+                          ? Theme.of(context).colorScheme.primary
+                          : Colors.grey[600],
+                      fontFamily: 'monospace',
+                      fontWeight: isCurrentLine
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (showInlineTimeTag &&
-                        timetag != null &&
-                        timetag.tags.isNotEmpty)
-                      _InlineTimeTagContent(line: line, timetag: timetag)
-                    else
-                      Text(line.content, style: const TextStyle(fontSize: 16)),
-                    if (translation != null && translation.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2.0),
-                        child: Text(
-                          translation,
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (widget.showInlineTimeTag &&
+                          timetag != null &&
+                          timetag.tags.isNotEmpty)
+                        _InlineTimeTagContent(line: line, timetag: timetag)
+                      else
+                        Text(
+                          line.content,
                           style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey[600],
-                            fontStyle: FontStyle.italic,
+                            fontSize: isCurrentLine ? 18 : 16,
+                            fontWeight: isCurrentLine
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                            color: isCurrentLine
+                                ? Theme.of(context).colorScheme.primary
+                                : null,
                           ),
                         ),
-                      ),
-                    if (romaji != null && romaji.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2.0),
-                        child: Text(
-                          romaji,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.blue[600],
-                            fontStyle: FontStyle.italic,
+                      if (translation != null && translation.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2.0),
+                          child: Text(
+                            translation,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.grey[600],
+                              fontStyle: FontStyle.italic,
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                      if (romaji != null && romaji.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2.0),
+                          child: Text(
+                            romaji,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.blue[600],
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
