@@ -6,7 +6,7 @@ part 'sync_enabled_provider.g.dart';
 class SyncEnabled extends _$SyncEnabled {
   @override
   bool build() {
-    return false;
+    return true;
   }
 
   void toggle(bool value) {

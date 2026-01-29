@@ -24,7 +24,7 @@ void main() async {
   );
 
   final windowOptions = const WindowOptions(
-    size: Size(800, 800),
+    minimumSize: Size(800, 800),
     center: true,
     backgroundColor: Colors.transparent,
     skipTaskbar: false,
@@ -94,11 +94,20 @@ class LyricsSearchPage extends HookConsumerWidget implements TrayListener {
           final request = LyricsSearchRequest(
             searchTerm: SearchTerm.info(title: title, artist: artist),
           );
-          ref.read(combinedSearchProvider(request).future).then((lyrics) {
-            if (lyrics.isNotEmpty) {
-              syncedLyrics.value = lyrics[0];
-            }
-          });
+          lyricsAsync.value = const AsyncLoading();
+          ref
+              .read(combinedSearchProvider(request).future)
+              .then((lyrics) {
+                if (lyrics.isNotEmpty) {
+                  syncedLyrics.value = lyrics[0];
+                  lyricsAsync.value = AsyncData(lyrics);
+                } else {
+                  lyricsAsync.value = const AsyncData([]);
+                }
+              })
+              .catchError((error, stack) {
+                lyricsAsync.value = AsyncError(error, stack);
+              });
         }
       }
       // print("musicInfo: $musicInfo");

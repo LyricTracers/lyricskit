@@ -24,38 +24,32 @@ class CombinedSearch extends _$CombinedSearch {
       futures.add(netEaseProvider.searchAllLyrics(request));
     }
 
-    if (selectedProviders.isEmpty ||
-        selectedProviders.contains(LyricsProviderType.qqMusicV1)) {
+    if (selectedProviders.contains(LyricsProviderType.qqMusicV1)) {
       final qqMusicProviderV1 = ref.read(qqMusicProviderV1Provider);
       futures.add(qqMusicProviderV1.searchAllLyrics(request));
     }
 
-    if (selectedProviders.isEmpty ||
-        selectedProviders.contains(LyricsProviderType.qqMusicV2)) {
+    if (selectedProviders.contains(LyricsProviderType.qqMusicV2)) {
       final qqMusicProviderV2 = ref.read(qqMusicProviderV2Provider);
       futures.add(qqMusicProviderV2.searchAllLyrics(request));
     }
 
-    if (selectedProviders.isEmpty ||
-        selectedProviders.contains(LyricsProviderType.qqMusicV3)) {
+    if (selectedProviders.contains(LyricsProviderType.qqMusicV3)) {
       final qqMusicProviderV3 = ref.read(qqMusicProviderV3Provider);
       futures.add(qqMusicProviderV3.searchAllLyrics(request));
     }
 
-    if (selectedProviders.isEmpty ||
-        selectedProviders.contains(LyricsProviderType.qqMusicV4)) {
+    if (selectedProviders.contains(LyricsProviderType.qqMusicV4)) {
       final qqMusicProviderV4 = ref.read(qqMusicProviderV4Provider);
       futures.add(qqMusicProviderV4.searchAllLyrics(request));
     }
 
-    if (selectedProviders.isEmpty ||
-        selectedProviders.contains(LyricsProviderType.kugou)) {
+    if (selectedProviders.contains(LyricsProviderType.kugou)) {
       final kugouProvider = ref.read(kugouProviderProvider);
       futures.add(kugouProvider.searchAllLyrics(request));
     }
 
-    if (selectedProviders.isEmpty ||
-        selectedProviders.contains(LyricsProviderType.kugouV2)) {
+    if (selectedProviders.contains(LyricsProviderType.kugouV2)) {
       final kugouProviderV2 = ref.read(kugouProviderV2Provider);
       futures.add(kugouProviderV2.searchAllLyrics(request));
     }
