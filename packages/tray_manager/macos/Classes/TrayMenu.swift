@@ -15,25 +15,31 @@ public class TrayMenu: NSMenu, NSMenuDelegate {
     }
     
     required init(coder: NSCoder) {
-        super.init(coder: coder)
+        fatalError("init(coder:) has not been implemented")
     }
     
     public init(_ args: [String: Any]) {
         super.init(title: "")
         
-        let items: [NSDictionary] = args["items"] as! [NSDictionary];
+        guard let items = args["items"] as? [NSDictionary] else {
+            return
+        }
+        
         for item in items {
+            guard let itemDict = item as? [String: Any],
+                  let id = itemDict["id"] as? Int,
+                  let type = itemDict["type"] as? String else {
+                continue
+            }
+            
+            let label = itemDict["label"] as? String ?? ""
+            let toolTip = itemDict["toolTip"] as? String ?? ""
+            let checked = itemDict["checked"] as? Bool
+            let disabled = itemDict["disabled"] as? Bool ?? true
+            
             let menuItem: NSMenuItem
             
-            let itemDict = item as! [String: Any]
-            let id: Int = itemDict["id"] as! Int
-            let type: String = itemDict["type"] as! String
-            let label: String = itemDict["label"] as? String ?? ""
-            let toolTip: String = itemDict["toolTip"] as? String ?? ""
-            let checked: Bool? = itemDict["checked"] as? Bool
-            let disabled: Bool = itemDict["disabled"] as? Bool ?? true
-            
-            if (type == "separator") {
+            if type == "separator" {
                 menuItem = NSMenuItem.separator()
             } else {
                 menuItem = NSMenuItem()
@@ -46,24 +52,24 @@ public class TrayMenu: NSMenu, NSMenuDelegate {
             menuItem.action = !disabled ? #selector(statusItemMenuButtonClicked) : nil
             menuItem.target = self
             
-            switch (type) {
+            switch type {
             case "separator":
                 break
             case "submenu":
-                if let submenuDict = itemDict["submenu"] as? NSDictionary {
-                    let submenu = TrayMenu(submenuDict as! [String : Any])
+                if let submenuDict = itemDict["submenu"] as? NSDictionary,
+                   let submenuArgs = submenuDict as? [String: Any] {
+                    let submenu = TrayMenu(submenuArgs)
                     submenu.onMenuItemClick = { [weak self] (menuItem: NSMenuItem) in
-                        guard let strongSelf = self else { return }
-                        strongSelf.statusItemMenuButtonClicked(menuItem)
+                        self?.statusItemMenuButtonClicked(menuItem)
                     }
                     self.setSubmenu(submenu, for: menuItem)
                 }
                 break
             case "checkbox":
-                if (checked == nil) {
-                    menuItem.state = .mixed
+                if let checked = checked {
+                    menuItem.state = checked ? .on : .off
                 } else {
-                    menuItem.state = checked! ? .on : .off
+                    menuItem.state = .mixed
                 }
                 break
             default:
@@ -75,10 +81,11 @@ public class TrayMenu: NSMenu, NSMenuDelegate {
     }
     
     @objc func statusItemMenuButtonClicked(_ sender: Any?) {
-        if (sender is NSMenuItem && onMenuItemClick != nil) {
-            let menuItem = sender as! NSMenuItem
-            self.onMenuItemClick!(menuItem)
+        guard let menuItem = sender as? NSMenuItem,
+              let onMenuItemClick = onMenuItemClick else {
+            return
         }
+        onMenuItemClick(menuItem)
     }
     
     // NSMenuDelegate

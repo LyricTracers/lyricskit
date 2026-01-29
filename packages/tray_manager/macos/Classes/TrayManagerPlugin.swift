@@ -188,10 +188,10 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
         trayMenu = TrayMenu(menuDict)
         trayMenu?.onMenuItemClick = { [weak self] (menuItem: NSMenuItem) in
             guard let strongSelf = self else { return }
-            let args: NSDictionary = [
+            let clickArgs: NSDictionary = [
                 "id": menuItem.tag,
             ]
-            strongSelf.channel.invokeMethod(kEventOnTrayMenuItemClick, arguments: args, result: nil)
+            strongSelf.channel.invokeMethod(kEventOnTrayMenuItemClick, arguments: clickArgs, result: nil)
         }
         trayMenu?.delegate = self
         

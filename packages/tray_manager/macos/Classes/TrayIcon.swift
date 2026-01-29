@@ -19,10 +19,6 @@ public class TrayIcon: NSView {
         statusItem?.button?.addSubview(self)
     }
     
-    override init(frame frameRect: NSRect) {
-        super.init(frame:frameRect);
-    }
-    
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
@@ -65,7 +61,7 @@ public class TrayIcon: NSView {
     
     public func setToolTip(_ toolTip: String) {
         if let button = statusItem?.button {
-            button.toolTip  = toolTip
+            button.toolTip = toolTip
         }
     }
     
