@@ -129,9 +129,6 @@ class LyricsSearchPage extends HookConsumerWidget implements TrayListener {
               artistController: artistController,
               onSearch: search,
               syncEnabled: syncEnabled,
-              onUserEdited: () {
-                ref.read(syncEnabledProvider.notifier).toggle(false);
-              },
             ),
             const SizedBox(height: 16),
             Expanded(
@@ -196,7 +193,7 @@ class LyricsSearchPage extends HookConsumerWidget implements TrayListener {
     await trayManager.removeIcon();
     // await trayManager.setIcon('assets/tray_icon.png');
     await trayManager.setToolTip('LyricsKit Demo');
-    _updateTrayTitle('LyricsKit我很长很长很长长长LyricsKit我很长很长很长长长');
+    _updateTrayTitle('LyricsKit');
     await _updateMenu();
   }
 
@@ -281,14 +278,12 @@ class _SearchForm extends StatefulWidget {
   final TextEditingController artistController;
   final VoidCallback onSearch;
   final bool syncEnabled;
-  final VoidCallback onUserEdited;
 
   const _SearchForm({
     required this.titleController,
     required this.artistController,
     required this.onSearch,
     required this.syncEnabled,
-    required this.onUserEdited,
   });
 
   @override
@@ -296,8 +291,6 @@ class _SearchForm extends StatefulWidget {
 }
 
 class _SearchFormState extends State<_SearchForm> {
-  bool _hasUserEdited = false;
-
   @override
   Widget build(BuildContext context) {
     return Card(
@@ -307,37 +300,39 @@ class _SearchFormState extends State<_SearchForm> {
           children: [
             TextField(
               controller: widget.titleController,
-              decoration: const InputDecoration(
+              enabled: !widget.syncEnabled,
+              decoration: InputDecoration(
                 labelText: '歌曲标题',
                 hintText: '输入歌曲标题',
-                prefixIcon: Icon(Icons.music_note),
-                border: OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.music_note),
+                border: const OutlineInputBorder(),
+                suffixIcon: widget.syncEnabled
+                    ? const Tooltip(
+                        message: '同步模式，自动获取当前播放歌曲',
+                        child: Icon(Icons.sync, color: Colors.blue),
+                      )
+                    : null,
               ),
               textInputAction: TextInputAction.next,
-              onChanged: (_) {
-                if (widget.syncEnabled && !_hasUserEdited) {
-                  _hasUserEdited = true;
-                  widget.onUserEdited();
-                }
-              },
             ),
             const SizedBox(height: 16),
             TextField(
               controller: widget.artistController,
-              decoration: const InputDecoration(
+              enabled: !widget.syncEnabled,
+              decoration: InputDecoration(
                 labelText: '艺术家',
                 hintText: '输入艺术家名称',
-                prefixIcon: Icon(Icons.person),
-                border: OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.person),
+                border: const OutlineInputBorder(),
+                suffixIcon: widget.syncEnabled
+                    ? const Tooltip(
+                        message: '同步模式，自动获取当前播放歌曲',
+                        child: Icon(Icons.sync, color: Colors.blue),
+                      )
+                    : null,
               ),
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => widget.onSearch(),
-              onChanged: (_) {
-                if (widget.syncEnabled && !_hasUserEdited) {
-                  _hasUserEdited = true;
-                  widget.onUserEdited();
-                }
-              },
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
