@@ -38,6 +38,7 @@ class MarqueeTextField: NSView {
     private func setupView() {
         wantsLayer = true
         layer?.masksToBounds = true
+        // layer?.backgroundColor = NSColor.red.withAlphaComponent(0.3).cgColor
     }
     
     override func hitTest(_ point: NSPoint) -> NSView? {
@@ -139,6 +140,7 @@ class MarqueeTextField: NSView {
             layer.foregroundColor = NSColor.labelColor.cgColor
             layer.alignmentMode = .left
             layer.contentsScale = NSScreen.main?.backingScaleFactor ?? 2.0
+            // layer.backgroundColor = NSColor.blue.withAlphaComponent(0.3).cgColor
             
             self.layer?.addSublayer(layer)
             textLayer = layer
@@ -225,12 +227,35 @@ class MarqueeTextField: NSView {
             textLayer.font = NSFont.systemFont(ofSize: fontSize)
             
             let textWidth = originalText.size(withAttributes: [.font: NSFont.systemFont(ofSize: fontSize)]).width
-            textLayer.frame = CGRect(x: 0, y: 0, width: textWidth, height: self.bounds.height)
+            let viewWidth = bounds.width
+            let statusBarHeight = NSStatusBar.system.thickness
+            let font = NSFont.systemFont(ofSize: fontSize)
+            let textHeight = font.ascender - font.descender
+            let yOffset = (statusBarHeight - textHeight) / 2 + font.descender
+            
+            
+            
+            textLayer.frame = CGRect(x: 0, y: yOffset, width: textWidth, height: textHeight)
+            
+
+            setupMaskLayer()
             
             if isScrolling {
                 stopScrolling()
+            }
+            
+            if textWidth <= viewWidth {
+                isScrolling = false
+                textLayer.position = CGPoint(x: viewWidth / 2, y: bounds.height / 2)
+                textLayer.anchorPoint = CGPoint(x: 0.5, y: 0.5)
+            } else {
+                isScrolling = true
+                textLayer.position = CGPoint(x: 0, y: yOffset + bounds.height / 2)
+                textLayer.anchorPoint = CGPoint(x: 0, y: 0.5)
                 startScrolling()
             }
+
+            
         }
     }
     
