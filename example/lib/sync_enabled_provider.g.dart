@@ -9,20 +9,53 @@ part of 'sync_enabled_provider.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 
+@ProviderFor(loadSyncEnabled)
+final loadSyncEnabledProvider = LoadSyncEnabledProvider._();
+
+final class LoadSyncEnabledProvider
+    extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
+    with $FutureModifier<bool>, $FutureProvider<bool> {
+  LoadSyncEnabledProvider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'loadSyncEnabledProvider',
+          isAutoDispose: true,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$loadSyncEnabledHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<bool> create(Ref ref) {
+    return loadSyncEnabled(ref);
+  }
+}
+
+String _$loadSyncEnabledHash() => r'd6bd655e90f3d16dfce105bfe52c3afd42925ba5';
+
 @ProviderFor(SyncEnabled)
 final syncEnabledProvider = SyncEnabledProvider._();
 
 final class SyncEnabledProvider extends $NotifierProvider<SyncEnabled, bool> {
   SyncEnabledProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'syncEnabledProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'syncEnabledProvider',
+          isAutoDispose: true,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
 
   @override
   String debugGetCreateSourceHash() => _$syncEnabledHash();
@@ -40,7 +73,7 @@ final class SyncEnabledProvider extends $NotifierProvider<SyncEnabled, bool> {
   }
 }
 
-String _$syncEnabledHash() => r'e226a2e29e01f5db95f2b7c286ea29bf539f2009';
+String _$syncEnabledHash() => r'd69667c60ecad213631e779fbf64d523686636b5';
 
 abstract class _$SyncEnabled extends $Notifier<bool> {
   bool build();
@@ -48,14 +81,8 @@ abstract class _$SyncEnabled extends $Notifier<bool> {
   @override
   void runBuild() {
     final ref = this.ref as $Ref<bool, bool>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
-              Object?,
-              Object?
-            >;
+    final element = ref.element as $ClassProviderElement<
+        AnyNotifier<bool, bool>, bool, Object?, Object?>;
     element.handleCreate(ref, build);
   }
 }

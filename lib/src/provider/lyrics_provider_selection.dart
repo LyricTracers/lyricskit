@@ -26,25 +26,40 @@ enum LyricsProviderType {
 }
 
 @riverpod
+Future<Set<LyricsProviderType>> loadLyricsProviderSelection(Ref ref) async {
+  final prefs = await SharedPreferences.getInstance();
+  final providerNames = prefs.getStringList(_lyricsProviderSelectionKey);
+  if (providerNames != null && providerNames.isNotEmpty) {
+    return providerNames
+        .map((name) => LyricsProviderType.fromString(name))
+        .whereType<LyricsProviderType>()
+        .toSet();
+  }
+  return {
+    LyricsProviderType.netEase,
+    LyricsProviderType.qqMusicV4,
+    LyricsProviderType.kugouV2
+  };
+}
+
+@riverpod
 class LyricsProviderSelection extends _$LyricsProviderSelection {
   @override
   Set<LyricsProviderType> build() {
-    return {
-      LyricsProviderType.netEase,
-      LyricsProviderType.qqMusicV4,
-      LyricsProviderType.kugouV2
-    };
-  }
-
-  Future<void> loadFromPrefs() async {
-    final prefs = await SharedPreferences.getInstance();
-    final providerNames = prefs.getStringList(_lyricsProviderSelectionKey);
-    if (providerNames != null && providerNames.isNotEmpty) {
-      state = providerNames
-          .map((name) => LyricsProviderType.fromString(name))
-          .whereType<LyricsProviderType>()
-          .toSet();
-    }
+    final asyncValue = ref.read(loadLyricsProviderSelectionProvider);
+    return asyncValue.when(
+      data: (providers) => providers,
+      loading: () => {
+        LyricsProviderType.netEase,
+        LyricsProviderType.qqMusicV4,
+        LyricsProviderType.kugouV2
+      },
+      error: (_, __) => {
+        LyricsProviderType.netEase,
+        LyricsProviderType.qqMusicV4,
+        LyricsProviderType.kugouV2
+      },
+    );
   }
 
   Future<void> toggleProvider(LyricsProviderType provider) async {

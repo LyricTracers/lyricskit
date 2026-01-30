@@ -18,16 +18,6 @@ class SettingsPage extends HookConsumerWidget {
     final selectedProviders = ref.watch(lyricsProviderSelectionProvider);
     final syncEnabled = ref.watch(syncEnabledProvider);
 
-    final hasLoaded = useRef(false);
-    useEffect(() {
-      if (!hasLoaded.value) {
-        hasLoaded.value = true;
-        ref.read(syncEnabledProvider.notifier).loadFromPrefs();
-        ref.read(lyricsProviderSelectionProvider.notifier).loadFromPrefs();
-      }
-      return null;
-    }, []);
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('设置'),

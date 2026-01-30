@@ -16,7 +16,7 @@ Future<double> loadTrayFontSize(Ref ref) async {
 class TrayFontSize extends _$TrayFontSize {
   @override
   double build() {
-    final asyncValue = ref.watch(loadTrayFontSizeProvider);
+    final asyncValue = ref.read(loadTrayFontSizeProvider);
     return asyncValue.when(
       data: (size) => size,
       loading: () => 14.0,

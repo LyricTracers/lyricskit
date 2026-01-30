@@ -16,15 +16,15 @@ final class LoadTrayFontSizeProvider
     extends $FunctionalProvider<AsyncValue<double>, double, FutureOr<double>>
     with $FutureModifier<double>, $FutureProvider<double> {
   LoadTrayFontSizeProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'loadTrayFontSizeProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'loadTrayFontSizeProvider',
+          isAutoDispose: true,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
 
   @override
   String debugGetCreateSourceHash() => _$loadTrayFontSizeHash();
@@ -40,7 +40,7 @@ final class LoadTrayFontSizeProvider
   }
 }
 
-String _$loadTrayFontSizeHash() => r'8649efdefcbc14fa33f222050234ead2b6c1e959';
+String _$loadTrayFontSizeHash() => r'3414ea410d747cdd501c96e679f99d321133cb8e';
 
 @ProviderFor(TrayFontSize)
 final trayFontSizeProvider = TrayFontSizeProvider._();
@@ -48,15 +48,15 @@ final trayFontSizeProvider = TrayFontSizeProvider._();
 final class TrayFontSizeProvider
     extends $NotifierProvider<TrayFontSize, double> {
   TrayFontSizeProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'trayFontSizeProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'trayFontSizeProvider',
+          isAutoDispose: true,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
 
   @override
   String debugGetCreateSourceHash() => _$trayFontSizeHash();
@@ -82,14 +82,8 @@ abstract class _$TrayFontSize extends $Notifier<double> {
   @override
   void runBuild() {
     final ref = this.ref as $Ref<double, double>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<double, double>,
-              double,
-              Object?,
-              Object?
-            >;
+    final element = ref.element as $ClassProviderElement<
+        AnyNotifier<double, double>, double, Object?, Object?>;
     element.handleCreate(ref, build);
   }
 }

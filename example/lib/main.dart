@@ -9,6 +9,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:go_router/go_router.dart';
 import 'sync_enabled_provider.dart';
 import 'settings_page.dart';
+import 'tray_font_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,7 +31,7 @@ void main() async {
     size: Size(1024, 800),
     center: true,
     backgroundColor: Colors.transparent,
-    skipTaskbar: true,
+    skipTaskbar: false,
     titleBarStyle: TitleBarStyle.hidden,
     windowButtonVisibility: true,
   );
@@ -63,9 +64,11 @@ class MyApp extends StatelessWidget {
     );
 
     return MaterialApp.router(
-      title: 'LyricsKit Demo',
+      title: 'LyricsKit',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color.fromARGB(255, 174, 139, 235),
+        ),
         useMaterial3: true,
       ),
       routerConfig: router,
@@ -75,7 +78,7 @@ class MyApp extends StatelessWidget {
 
 class LyricsSearchPage extends HookConsumerWidget
     implements TrayListener, WindowListener {
-  LyricsSearchPage({super.key});
+  const LyricsSearchPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -90,8 +93,6 @@ class LyricsSearchPage extends HookConsumerWidget
     final lastSyncedMediaItemId = useState<String?>(null);
     final syncedLyrics = useState<Lyrics?>(null);
     final trayTitle = useState<String>('LyricsKit');
-    final titleScrollTimer = useState<Timer?>(null);
-    final titleScrollIndex = useState<int>(0);
     final currentLineIndex = useState<int?>(null);
 
     useEffect(() {
@@ -133,32 +134,30 @@ class LyricsSearchPage extends HookConsumerWidget
 
     useEffect(() {
       final musicInfo = systemMusicAsync.data;
-      if (syncEnabled && musicInfo != null && syncedLyrics.value != null) {
+      if (musicInfo != null && syncedLyrics.value != null) {
         final lineIndex = syncedLyrics.value!.lineIndexAt(
           musicInfo.elapsedTime,
         );
         currentLineIndex.value = lineIndex;
-        // print('Line index: $lineIndex');
+        print('Line index: $lineIndex');
         if (lineIndex != null &&
             lineIndex >= 0 &&
             lineIndex < syncedLyrics.value!.lines.length) {
           final currentLine = syncedLyrics.value!.lines[lineIndex];
-          // print('Current line: ${currentLine.content}');
+          print('Current line: ${currentLine.content}');
           trayTitle.value = currentLine.content;
         } else {
-          // print('No valid line, showing LyricsKit');
+          print('No valid line, showing LyricsKit');
           trayTitle.value = musicInfo.title;
         }
       } else {
         currentLineIndex.value = null;
-        // print('Sync disabled or no lyrics/music info, showing LyricsKit');
-        trayTitle.value = syncEnabled && musicInfo != null
-            ? musicInfo.title
-            : 'LyricsKit';
+        print('Sync disabled or no lyrics/music info, showing LyricsKit');
+        trayTitle.value = musicInfo != null ? musicInfo.title : 'LyricsKit';
       }
 
       return null;
-    }, [syncEnabled, systemMusicAsync.data, syncedLyrics.value]);
+    }, [systemMusicAsync.data, syncedLyrics.value]);
 
     useEffect(() {
       void updateTrayTitle(String title) {
@@ -166,54 +165,17 @@ class LyricsSearchPage extends HookConsumerWidget
         if (trimmedTitle.isEmpty) {
           return;
         }
-
-        if (title.length > 20) {
-          titleScrollTimer.value?.cancel();
-          titleScrollIndex.value = 0;
-          titleScrollTimer.value = Timer.periodic(
-            const Duration(milliseconds: 500),
-            (timer) {
-              final currentTitle = trayTitle.value;
-              final displayLength = 20;
-              final startIndex = titleScrollIndex.value % currentTitle.length;
-              var displayTitle = '';
-
-              if (startIndex + displayLength <= currentTitle.length) {
-                displayTitle = currentTitle.substring(
-                  startIndex,
-                  startIndex + displayLength,
-                );
-              } else {
-                final firstPart = currentTitle.substring(startIndex);
-                final secondPart = currentTitle.substring(
-                  0,
-                  startIndex + displayLength - currentTitle.length,
-                );
-                displayTitle = '$firstPart$secondPart';
-              }
-
-              if (displayTitle.trim().isNotEmpty) {
-                trayManager.setTitle(displayTitle);
-              }
-              titleScrollIndex.value++;
-            },
-          );
-        } else {
-          titleScrollTimer.value?.cancel();
-          titleScrollIndex.value = 0;
-          trayManager.setTitle(title);
-        }
+        trayManager.setMarqueeLabel(title);
       }
 
+      print("updateTrayTitle: ${trayTitle.value}");
       updateTrayTitle(trayTitle.value);
 
-      return () {
-        titleScrollTimer.value?.cancel();
-      };
+      return () {};
     }, [trayTitle.value]);
 
     useEffect(() {
-      _initTray();
+      _initTray(ref);
       windowManager.addListener(this);
       return () {
         trayManager.removeListener(this);
@@ -328,12 +290,14 @@ class LyricsSearchPage extends HookConsumerWidget
     );
   }
 
-  Future<void> _initTray() async {
+  Future<void> _initTray(WidgetRef ref) async {
     trayManager.addListener(this);
+
     await trayManager.removeIcon();
-    // await trayManager.setIcon('assets/tray_icon.png');
-    await trayManager.setToolTip('LyricsKit Demo');
-    await trayManager.setTitle('LyricsKit');
+    final trayFontSize = await ref.read(loadTrayFontSizeProvider.future);
+    await trayManager.setFontSize(trayFontSize);
+    await trayManager.setMarqueeLabel('LyricsKit');
+
     await _updateMenu();
   }
 
@@ -345,30 +309,20 @@ class LyricsSearchPage extends HookConsumerWidget
 
   @override
   void onTrayIconMouseDown() {
-    // TODO: implement onTrayIconMouseDown
-    print("onTrayIconMouseDown");
     trayManager.popUpContextMenu();
   }
 
   @override
-  void onTrayIconMouseUp() {
-    // TODO: implement onTrayIconMouseUp
-  }
+  void onTrayIconMouseUp() {}
 
   @override
-  void onTrayIconRightMouseDown() {
-    // TODO: implement onTrayIconRightMouseDown
-  }
+  void onTrayIconRightMouseDown() {}
 
   @override
-  void onTrayIconRightMouseUp() {
-    // TODO: implement onTrayIconRightMouseUp
-  }
+  void onTrayIconRightMouseUp() {}
 
   @override
-  void onTrayMenuItemClick(MenuItem menuItem) {
-    // TODO: implement onTrayMenuItemClick
-  }
+  void onTrayMenuItemClick(MenuItem menuItem) {}
 
   @override
   void onWindowClose() {

@@ -6,15 +6,21 @@ part 'sync_enabled_provider.g.dart';
 const String _syncEnabledKey = 'sync_enabled';
 
 @riverpod
+Future<bool> loadSyncEnabled(Ref ref) async {
+  final prefs = await SharedPreferences.getInstance();
+  return prefs.getBool(_syncEnabledKey) ?? true;
+}
+
+@riverpod
 class SyncEnabled extends _$SyncEnabled {
   @override
   bool build() {
-    return true;
-  }
-
-  Future<void> loadFromPrefs() async {
-    final prefs = await SharedPreferences.getInstance();
-    state = prefs.getBool(_syncEnabledKey) ?? true;
+    final asyncValue = ref.read(loadSyncEnabledProvider);
+    return asyncValue.when(
+      data: (enabled) => enabled,
+      loading: () => true,
+      error: (_, __) => true,
+    );
   }
 
   Future<void> toggle(bool value) async {
