@@ -57,8 +57,14 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
         case "setTitle":
             setTitle(call, result: result)
             break
+        case "setMarqueeLabel":
+            setMarqueeLabel(call, result: result)
+            break
         case "setFontSize":
             setFontSize(call, result: result)
+            break
+        case "setMarqueeLoop":
+            setMarqueeLoop(call, result: result)
             break
         case "setContextMenu":
             setContextMenu(call, result: result)
@@ -181,6 +187,19 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
         result(true)
     }
     
+    public func setMarqueeLabel(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        guard let args = call.arguments as? [String: Any],
+              let label = args["label"] as? String,
+              let width = args["width"] as? Double else {
+            result(FlutterError(code: "INVALID_ARGUMENTS", message: "Invalid arguments", details: nil))
+            return
+        }
+        
+        ensureTrayIcon()
+        trayIcon?.setMarqueeLabel(label, width: width)
+        result(true)
+    }
+    
     public func setFontSize(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         guard let args = call.arguments as? [String: Any],
               let fontSize = args["fontSize"] as? Double else {
@@ -190,6 +209,18 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
         
         ensureTrayIcon()
         trayIcon?.setFontSize(fontSize)
+        result(true)
+    }
+    
+    public func setMarqueeLoop(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        guard let args = call.arguments as? [String: Any],
+              let loop = args["loop"] as? Bool else {
+            result(FlutterError(code: "INVALID_ARGUMENTS", message: "Invalid arguments", details: nil))
+            return
+        }
+        
+        ensureTrayIcon()
+        trayIcon?.setMarqueeLoop(loop)
         result(true)
     }
     
