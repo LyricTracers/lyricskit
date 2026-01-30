@@ -202,8 +202,8 @@ class Lyrics {
       final timeTagStr = match.group(1)!;
       final durationStr = match.group(2)!;
       final lyricsContentStr = match.group(3)!;
-      print(
-          "timeTagStr: $timeTagStr, durationStr: $durationStr, lyricsContentStr: $lyricsContentStr");
+      // print(
+      // "timeTagStr: $timeTagStr, durationStr: $durationStr, lyricsContentStr: $lyricsContentStr");
       final timeTag = int.tryParse(timeTagStr) ?? 0;
       final duration = int.tryParse(durationStr) ?? 0;
 
@@ -235,8 +235,8 @@ class Lyrics {
         attachments: att,
       );
       lines.add(line);
-      print("line: ${line.content}");
-      print("==============");
+      // print("line: ${line.content}");
+      // print("==============");
     }
 
     if (lines.isEmpty) {
@@ -248,7 +248,7 @@ class Lyrics {
     final lyrics = Lyrics(lines: lines, idTags: idTags);
     _parseAttachments(lyrics, description);
 
-    print("!!!!!!lyrics end!!!!!!!!!");
+    // print("!!!!!!lyrics end!!!!!!!!!");
     return lyrics;
   }
 
@@ -266,7 +266,7 @@ class Lyrics {
 
       final timeTag = (int.tryParse(timeTagStr) ?? 0) / 1000.0;
       final duration = (int.tryParse(durationStr) ?? 0) / 1000.0;
-      print("timeTag:$timeTag, duration:$duration, textContent:$textContent");
+      // print("timeTag:$timeTag, duration:$duration, textContent:$textContent");
 
       var lineContent = '';
       final inlineTagRegex = RegExp(r'<(\d+),(\d+),0>([^<]*)');
@@ -293,8 +293,8 @@ class Lyrics {
         attachments: attachments,
       );
       lines.add(line);
-      print("line:${line.content}");
-      print("===========");
+      // print("line:${line.content}");
+      // print("===========");
     }
 
     if (lines.isEmpty) {

@@ -60,6 +60,15 @@ public class TrayIcon: NSView {
         }
     }
     
+    public func setFontSize(_ fontSize: CGFloat) {
+        if let button = statusItem?.button {
+            button.font = NSFont.systemFont(ofSize: fontSize)
+            if self.superview != nil {
+                self.frame = button.frame
+            }
+        }
+    }
+    
     public func setToolTip(_ toolTip: String) {
         if let button = statusItem?.button {
             button.toolTip = toolTip

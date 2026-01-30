@@ -1,6 +1,9 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 part 'lyrics_provider_selection.g.dart';
+
+const String _lyricsProviderSelectionKey = 'lyrics_provider_selection';
 
 enum LyricsProviderType {
   netEase('网易云音乐'),
@@ -13,6 +16,13 @@ enum LyricsProviderType {
 
   final String displayName;
   const LyricsProviderType(this.displayName);
+
+  static LyricsProviderType? fromString(String value) {
+    return LyricsProviderType.values.firstWhere(
+      (e) => e.name == value,
+      orElse: () => LyricsProviderType.netEase,
+    );
+  }
 }
 
 @riverpod
@@ -26,20 +36,40 @@ class LyricsProviderSelection extends _$LyricsProviderSelection {
     };
   }
 
-  void toggleProvider(LyricsProviderType provider) {
+  Future<void> loadFromPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    final providerNames = prefs.getStringList(_lyricsProviderSelectionKey);
+    if (providerNames != null && providerNames.isNotEmpty) {
+      state = providerNames
+          .map((name) => LyricsProviderType.fromString(name))
+          .whereType<LyricsProviderType>()
+          .toSet();
+    }
+  }
+
+  Future<void> toggleProvider(LyricsProviderType provider) async {
     if (state.contains(provider)) {
       state = state.where((p) => p != provider).toSet();
     } else {
       state = {...state, provider};
     }
+    await _saveToPrefs();
   }
 
-  void clearAll() {
+  Future<void> clearAll() async {
     state = {};
+    await _saveToPrefs();
   }
 
-  void selectAll() {
+  Future<void> selectAll() async {
     state = LyricsProviderType.values.toSet();
+    await _saveToPrefs();
+  }
+
+  Future<void> _saveToPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    final providerNames = state.map((p) => p.name).toList();
+    await prefs.setStringList(_lyricsProviderSelectionKey, providerNames);
   }
 
   bool isSelected(LyricsProviderType provider) {

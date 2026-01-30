@@ -185,6 +185,21 @@ class TrayManager {
     await _channel.invokeMethod('setTitle', arguments);
   }
 
+  /// Sets the font size for this tray icon using system default font.
+  ///
+  /// [fontSize] is the size of the font in points.
+  ///
+  /// @platforms macos
+  Future<void> setFontSize(double fontSize) async {
+    if (defaultTargetPlatform != TargetPlatform.macOS) {
+      throw UnsupportedError('setFontSize is only supported on macOS');
+    }
+    final Map<String, dynamic> arguments = {
+      'fontSize': fontSize,
+    };
+    await _channel.invokeMethod('setFontSize', arguments);
+  }
+
   /// Sets the context menu for this icon.
   Future<void> setContextMenu(Menu menu) async {
     _menu = menu;

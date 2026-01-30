@@ -57,6 +57,9 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
         case "setTitle":
             setTitle(call, result: result)
             break
+        case "setFontSize":
+            setFontSize(call, result: result)
+            break
         case "setContextMenu":
             setContextMenu(call, result: result)
             break
@@ -175,6 +178,18 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
         
         ensureTrayIcon()
         trayIcon?.setTitle(title)
+        result(true)
+    }
+    
+    public func setFontSize(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        guard let args = call.arguments as? [String: Any],
+              let fontSize = args["fontSize"] as? Double else {
+            result(FlutterError(code: "INVALID_ARGUMENTS", message: "Invalid arguments", details: nil))
+            return
+        }
+        
+        ensureTrayIcon()
+        trayIcon?.setFontSize(fontSize)
         result(true)
     }
     

@@ -40,7 +40,7 @@ final class SyncEnabledProvider extends $NotifierProvider<SyncEnabled, bool> {
   }
 }
 
-String _$syncEnabledHash() => r'91320e51af8b42f43ae0f93c4a30f1c64e2edae0';
+String _$syncEnabledHash() => r'e226a2e29e01f5db95f2b7c286ea29bf539f2009';
 
 abstract class _$SyncEnabled extends $Notifier<bool> {
   bool build();

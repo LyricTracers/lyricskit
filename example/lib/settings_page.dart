@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:lyricskit/lyricskit.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tray_manager/tray_manager.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'sync_enabled_provider.dart';
+import 'tray_font_provider.dart';
 
-class SettingsPage extends ConsumerWidget {
+class SettingsPage extends HookConsumerWidget {
   const SettingsPage({super.key});
 
   @override
@@ -14,6 +17,16 @@ class SettingsPage extends ConsumerWidget {
     );
     final selectedProviders = ref.watch(lyricsProviderSelectionProvider);
     final syncEnabled = ref.watch(syncEnabledProvider);
+
+    final hasLoaded = useRef(false);
+    useEffect(() {
+      if (!hasLoaded.value) {
+        hasLoaded.value = true;
+        ref.read(syncEnabledProvider.notifier).loadFromPrefs();
+        ref.read(lyricsProviderSelectionProvider.notifier).loadFromPrefs();
+      }
+      return null;
+    }, []);
 
     return Scaffold(
       appBar: AppBar(
@@ -95,9 +108,46 @@ class SettingsPage extends ConsumerWidget {
                 ),
               ),
             ),
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: const _FontSettings(),
+              ),
+            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _FontSettings extends HookConsumerWidget {
+  const _FontSettings();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final trayFontSize = ref.watch(trayFontSizeProvider);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '菜单栏歌词字体大小: ${trayFontSize.toStringAsFixed(1)}',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        Slider(
+          value: trayFontSize,
+          min: 12.0,
+          max: 15.0,
+          divisions: 5,
+          label: trayFontSize.toStringAsFixed(1),
+          onChanged: (value) {
+            ref.read(trayFontSizeProvider.notifier).setFontSize(value);
+            trayManager.setFontSize(value);
+          },
+        ),
+      ],
     );
   }
 }
