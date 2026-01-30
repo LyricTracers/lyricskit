@@ -14,7 +14,7 @@ class CombinedSearch extends _$CombinedSearch {
 
     final providerSelection =
         ref.read(lyricsProviderSelectionProvider.notifier);
-    final selectedProviders = providerSelection.state;
+    final selectedProviders = providerSelection.state.value ?? {};
 
     final futures = <Future<List<Lyrics>>>[];
 

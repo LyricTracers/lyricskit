@@ -97,38 +97,40 @@ class LyricsSearchPage extends HookConsumerWidget
 
     useEffect(() {
       final musicInfo = systemMusicAsync.data;
-      if (syncEnabled &&
-          musicInfo != null &&
-          musicInfo.title.isNotEmpty &&
-          musicInfo.title != lastSyncedMediaItemId.value) {
-        titleController.text = musicInfo.title;
-        artistController.text = musicInfo.artist;
-        lastSyncedMediaItemId.value = musicInfo.title;
-        syncedLyrics.value = null;
+      syncEnabled.whenData((enabled) {
+        if (enabled &&
+            musicInfo != null &&
+            musicInfo.title.isNotEmpty &&
+            musicInfo.title != lastSyncedMediaItemId.value) {
+          titleController.text = musicInfo.title;
+          artistController.text = musicInfo.artist;
+          lastSyncedMediaItemId.value = musicInfo.title;
+          syncedLyrics.value = null;
 
-        final title = musicInfo.title.trim();
-        final artist = musicInfo.artist.trim();
-        if (title.isNotEmpty) {
-          final request = LyricsSearchRequest(
-            searchTerm: SearchTerm.info(title: title, artist: artist),
-          );
-          lyricsAsync.value = const AsyncLoading();
-          ref
-              .read(combinedSearchProvider(request).future)
-              .then((lyrics) {
-                if (lyrics.isNotEmpty) {
-                  syncedLyrics.value = lyrics[0];
-                  lyricsAsync.value = AsyncData(lyrics);
-                  selectedIndex.value = 0;
-                } else {
-                  lyricsAsync.value = const AsyncData([]);
-                }
-              })
-              .catchError((error, stack) {
-                lyricsAsync.value = AsyncError(error, stack);
-              });
+          final title = musicInfo.title.trim();
+          final artist = musicInfo.artist.trim();
+          if (title.isNotEmpty) {
+            final request = LyricsSearchRequest(
+              searchTerm: SearchTerm.info(title: title, artist: artist),
+            );
+            lyricsAsync.value = const AsyncLoading();
+            ref
+                .read(combinedSearchProvider(request).future)
+                .then((lyrics) {
+                  if (lyrics.isNotEmpty) {
+                    syncedLyrics.value = lyrics[0];
+                    lyricsAsync.value = AsyncData(lyrics);
+                    selectedIndex.value = 0;
+                  } else {
+                    lyricsAsync.value = const AsyncData([]);
+                  }
+                })
+                .catchError((error, stack) {
+                  lyricsAsync.value = AsyncError(error, stack);
+                });
+          }
         }
-      }
+      });
       return null;
     }, [syncEnabled, systemMusicAsync.data?.title, syncedLyrics.value]);
 
@@ -139,20 +141,16 @@ class LyricsSearchPage extends HookConsumerWidget
           musicInfo.elapsedTime,
         );
         currentLineIndex.value = lineIndex;
-        print('Line index: $lineIndex');
         if (lineIndex != null &&
             lineIndex >= 0 &&
             lineIndex < syncedLyrics.value!.lines.length) {
           final currentLine = syncedLyrics.value!.lines[lineIndex];
-          print('Current line: ${currentLine.content}');
           trayTitle.value = currentLine.content;
         } else {
-          print('No valid line, showing LyricsKit');
           trayTitle.value = musicInfo.title;
         }
       } else {
         currentLineIndex.value = null;
-        print('Sync disabled or no lyrics/music info, showing LyricsKit');
         trayTitle.value = musicInfo != null ? musicInfo.title : 'LyricsKit';
       }
 
@@ -168,7 +166,6 @@ class LyricsSearchPage extends HookConsumerWidget
         trayManager.setMarqueeLabel(title);
       }
 
-      print("updateTrayTitle: ${trayTitle.value}");
       updateTrayTitle(trayTitle.value);
 
       return () {};
@@ -182,6 +179,12 @@ class LyricsSearchPage extends HookConsumerWidget
         windowManager.removeListener(this);
       };
     }, []);
+
+    ref.listen(trayFontSizeProvider, (_, fontSize) async {
+      if (fontSize.value != null) {
+        await trayManager.setFontSize(fontSize.value!);
+      }
+    });
 
     final search = useCallback(() async {
       final title = titleController.text.trim();
@@ -224,7 +227,7 @@ class LyricsSearchPage extends HookConsumerWidget
               titleController: titleController,
               artistController: artistController,
               onSearch: search,
-              syncEnabled: syncEnabled,
+              syncEnabled: syncEnabled.value ?? true,
             ),
             const SizedBox(height: 16),
             Expanded(
@@ -233,7 +236,7 @@ class LyricsSearchPage extends HookConsumerWidget
                 selectedIndex: selectedIndex,
                 showInlineTimeTag: showInlineTimeTag,
                 onLyricsSelected: (lyrics) {
-                  if (syncEnabled) {
+                  if (syncEnabled.value ?? true) {
                     syncedLyrics.value = lyrics;
                   }
                 },
@@ -294,7 +297,8 @@ class LyricsSearchPage extends HookConsumerWidget
     trayManager.addListener(this);
 
     await trayManager.removeIcon();
-    final trayFontSize = await ref.read(loadTrayFontSizeProvider.future);
+    final trayFontSizeAsync = ref.read(trayFontSizeProvider);
+    final trayFontSize = trayFontSizeAsync.value ?? 14.0;
     await trayManager.setFontSize(trayFontSize);
     await trayManager.setMarqueeLabel('LyricsKit');
 
@@ -673,12 +677,6 @@ class _LyricsView extends StatelessWidget {
       (line) => line.attachments.timetag != null,
     );
 
-    if (hasInlineTimeTag) {
-      final linesWithTimetag = lyrics.lines
-          .where((line) => line.attachments.timetag != null)
-          .length;
-    }
-
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -822,7 +820,7 @@ class _LyricsContentListState extends State<_LyricsContentList> {
         return Container(
           key: _rowKeys[index],
           color: isCurrentLine
-              ? Theme.of(context).colorScheme.primary.withOpacity(0.15)
+              ? Theme.of(context).colorScheme.primary.withValues(alpha: .15)
               : Colors.transparent,
           child: Padding(
             padding: const EdgeInsets.symmetric(

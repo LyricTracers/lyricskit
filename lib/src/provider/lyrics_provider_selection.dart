@@ -26,70 +26,61 @@ enum LyricsProviderType {
 }
 
 @riverpod
-Future<Set<LyricsProviderType>> loadLyricsProviderSelection(Ref ref) async {
-  final prefs = await SharedPreferences.getInstance();
-  final providerNames = prefs.getStringList(_lyricsProviderSelectionKey);
-  if (providerNames != null && providerNames.isNotEmpty) {
-    return providerNames
-        .map((name) => LyricsProviderType.fromString(name))
-        .whereType<LyricsProviderType>()
-        .toSet();
-  }
-  return {
-    LyricsProviderType.netEase,
-    LyricsProviderType.qqMusicV4,
-    LyricsProviderType.kugouV2
-  };
-}
-
-@riverpod
 class LyricsProviderSelection extends _$LyricsProviderSelection {
   @override
-  Set<LyricsProviderType> build() {
-    final asyncValue = ref.read(loadLyricsProviderSelectionProvider);
-    return asyncValue.when(
-      data: (providers) => providers,
-      loading: () => {
-        LyricsProviderType.netEase,
-        LyricsProviderType.qqMusicV4,
-        LyricsProviderType.kugouV2
-      },
-      error: (_, __) => {
-        LyricsProviderType.netEase,
-        LyricsProviderType.qqMusicV4,
-        LyricsProviderType.kugouV2
-      },
-    );
+  Future<Set<LyricsProviderType>> build() async {
+    final prefs = await SharedPreferences.getInstance();
+    final providerNames = prefs.getStringList(_lyricsProviderSelectionKey);
+    if (providerNames != null && providerNames.isNotEmpty) {
+      return providerNames
+          .map((name) => LyricsProviderType.fromString(name))
+          .whereType<LyricsProviderType>()
+          .toSet();
+    }
+    return {
+      LyricsProviderType.netEase,
+      LyricsProviderType.qqMusicV4,
+      LyricsProviderType.kugouV2
+    };
   }
 
   Future<void> toggleProvider(LyricsProviderType provider) async {
-    if (state.contains(provider)) {
-      state = state.where((p) => p != provider).toSet();
+    final currentState = state.value ?? {};
+
+    if (currentState.contains(provider)) {
+      state = AsyncValue.data(currentState.where((p) => p != provider).toSet());
     } else {
-      state = {...state, provider};
+      state = AsyncValue.data({...currentState, provider});
     }
     await _saveToPrefs();
   }
 
   Future<void> clearAll() async {
-    state = {};
+    state = AsyncValue.data({});
     await _saveToPrefs();
   }
 
   Future<void> selectAll() async {
-    state = LyricsProviderType.values.toSet();
+    state = AsyncValue.data(LyricsProviderType.values.toSet());
     await _saveToPrefs();
   }
 
   Future<void> _saveToPrefs() async {
+    final currentState = state.value ?? {};
     final prefs = await SharedPreferences.getInstance();
-    final providerNames = state.map((p) => p.name).toList();
+    final providerNames = currentState.map((p) => p.name).toList();
     await prefs.setStringList(_lyricsProviderSelectionKey, providerNames);
   }
 
   bool isSelected(LyricsProviderType provider) {
-    return state.contains(provider);
+    final currentState = state.value ?? {};
+    return currentState.contains(provider);
   }
 
-  bool get isEmpty => state.isEmpty;
+  bool get isEmpty {
+    if (state.value == null) {
+      return true;
+    }
+    return state.value!.isEmpty;
+  }
 }

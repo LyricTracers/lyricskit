@@ -3,7 +3,6 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:lyricskit/lyricskit.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tray_manager/tray_manager.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'sync_enabled_provider.dart';
 import 'tray_font_provider.dart';
 
@@ -62,7 +61,7 @@ class SettingsPage extends HookConsumerWidget {
                     SwitchListTile(
                       title: const Text('自动同步播放信息'),
                       subtitle: const Text('开启后将自动填充歌曲名和歌手'),
-                      value: syncEnabled,
+                      value: syncEnabled.value ?? false,
                       onChanged: (value) {
                         ref.read(syncEnabledProvider.notifier).toggle(value);
                       },
@@ -72,7 +71,9 @@ class SettingsPage extends HookConsumerWidget {
                       spacing: 8,
                       runSpacing: 8,
                       children: LyricsProviderType.values.map((provider) {
-                        final isSelected = selectedProviders.contains(provider);
+                        final isSelected =
+                            selectedProviders.value?.contains(provider) ??
+                            false;
                         return FilterChip(
                           label: Text(provider.displayName),
                           selected: isSelected,
@@ -83,7 +84,7 @@ class SettingsPage extends HookConsumerWidget {
                         );
                       }).toList(),
                     ),
-                    if (selectedProviders.isEmpty)
+                    if (selectedProviders.value?.isEmpty ?? true)
                       Padding(
                         padding: const EdgeInsets.only(top: 8.0),
                         child: Text(
@@ -123,18 +124,17 @@ class _FontSettings extends HookConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '菜单栏歌词字体大小: ${trayFontSize.toStringAsFixed(1)}',
+          '菜单栏歌词字体大小: ${trayFontSize.value?.toStringAsFixed(1) ?? '14.0'}',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         Slider(
-          value: trayFontSize,
+          value: trayFontSize.value ?? 14.0,
           min: 12.0,
           max: 15.0,
           divisions: 5,
-          label: trayFontSize.toStringAsFixed(1),
+          label: trayFontSize.value?.toStringAsFixed(1) ?? '14.0',
           onChanged: (value) {
             ref.read(trayFontSizeProvider.notifier).setFontSize(value);
-            trayManager.setFontSize(value);
           },
         ),
       ],
