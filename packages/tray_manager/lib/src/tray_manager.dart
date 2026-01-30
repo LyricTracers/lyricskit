@@ -185,6 +185,23 @@ class TrayManager {
     await _channel.invokeMethod('setTitle', arguments);
   }
 
+  /// Sets the marquee label for this tray icon.
+  ///
+  /// [label] is the text to display in the marquee.
+  /// [width] is the width of the status item in points. Defaults to 200.
+  ///
+  /// @platforms macos
+  Future<void> setMarqueeLabel(String label, {double width = 200}) async {
+    if (defaultTargetPlatform != TargetPlatform.macOS) {
+      throw UnsupportedError('setMarqueeLabel is only supported on macOS');
+    }
+    final Map<String, dynamic> arguments = {
+      'label': label,
+      'width': width,
+    };
+    await _channel.invokeMethod('setMarqueeLabel', arguments);
+  }
+
   /// Sets the font size for this tray icon using system default font.
   ///
   /// [fontSize] is the size of the font in points.
@@ -198,6 +215,22 @@ class TrayManager {
       'fontSize': fontSize,
     };
     await _channel.invokeMethod('setFontSize', arguments);
+  }
+
+  /// Sets whether the marquee label should loop.
+  ///
+  /// [loop] if true, the marquee will loop continuously. If false, it will
+  /// scroll once and stop when the rightmost text is visible.
+  ///
+  /// @platforms macos
+  Future<void> setMarqueeLoop(bool loop) async {
+    if (defaultTargetPlatform != TargetPlatform.macOS) {
+      throw UnsupportedError('setMarqueeLoop is only supported on macOS');
+    }
+    final Map<String, dynamic> arguments = {
+      'loop': loop,
+    };
+    await _channel.invokeMethod('setMarqueeLoop', arguments);
   }
 
   /// Sets the context menu for this icon.
