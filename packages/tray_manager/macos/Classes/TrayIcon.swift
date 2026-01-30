@@ -45,28 +45,90 @@ class MarqueeTextField: NSView {
     }
     
     func setScrollingText(_ text: String, speed: CGFloat = 30.0, fadeLength: CGFloat = 0, delay: CGFloat = 0) {
+        let isNewText = originalText != text
         originalText = text
         scrollSpeed = speed
         self.fadeLength = fadeLength
         animationDelay = delay
         speedMode = .rate(speed)
         
-        setupTextLayer()
-        
-        let textWidth = originalText.size(withAttributes: [.font: NSFont.systemFont(ofSize: currentFontSize)]).width
-        let viewWidth = bounds.width
-        
-        if textWidth <= viewWidth {
-            stopScrolling()
-            isScrolling = false
-            textLayer?.position = CGPoint(x: viewWidth / 2, y: bounds.height / 2)
-            textLayer?.anchorPoint = CGPoint(x: 0.5, y: 0.5)
+        if isNewText && textLayer != nil {
+            fadeOutAndSetupTextLayer()
         } else {
-            isScrolling = true
-            textLayer?.position = CGPoint(x: 0, y: bounds.height / 2)
-            textLayer?.anchorPoint = CGPoint(x: 0, y: 0.5)
-            startScrolling()
+            setupTextLayer()
+            
+            let textWidth = originalText.size(withAttributes: [.font: NSFont.systemFont(ofSize: currentFontSize)]).width
+            let viewWidth = bounds.width
+            let statusBarHeight = NSStatusBar.system.thickness
+            let font = NSFont.systemFont(ofSize: currentFontSize)
+            let textHeight = font.ascender - font.descender
+            let yOffset = (statusBarHeight - textHeight) / 2 + font.descender
+            
+            if textWidth <= viewWidth {
+                stopScrolling()
+                isScrolling = false
+                textLayer?.position = CGPoint(x: viewWidth / 2, y: yOffset + textHeight / 2)
+                textLayer?.anchorPoint = CGPoint(x: 0.5, y: 0.5)
+            } else {
+                isScrolling = true
+                textLayer?.position = CGPoint(x: 0, y: yOffset + textHeight / 2)
+                textLayer?.anchorPoint = CGPoint(x: 0, y: 0.5)
+                startScrolling()
+            }
         }
+    }
+    
+    private func fadeOutAndSetupTextLayer() {
+        guard let textLayer = textLayer else {
+            setupTextLayer()
+            return
+        }
+        
+        let fadeOutAnimation = CABasicAnimation(keyPath: "opacity")
+        fadeOutAnimation.fromValue = 1.0
+        fadeOutAnimation.toValue = 0.0
+        fadeOutAnimation.duration = 0.2
+        fadeOutAnimation.fillMode = .forwards
+        fadeOutAnimation.isRemovedOnCompletion = false
+        
+        CATransaction.begin()
+        CATransaction.setCompletionBlock {
+            self.setupTextLayer()
+            
+            let textWidth = self.originalText.size(withAttributes: [.font: NSFont.systemFont(ofSize: self.currentFontSize)]).width
+            let viewWidth = self.bounds.width
+            
+            if textWidth <= viewWidth {
+                self.stopScrolling()
+                self.isScrolling = false
+                self.textLayer?.position = CGPoint(x: viewWidth / 2, y: self.bounds.height / 2)
+                self.textLayer?.anchorPoint = CGPoint(x: 0.5, y: 0.5)
+            } else {
+                self.isScrolling = true
+                self.textLayer?.position = CGPoint(x: 0, y: self.bounds.height / 2)
+                self.textLayer?.anchorPoint = CGPoint(x: 0, y: 0.5)
+                self.startScrolling()
+            }
+            
+            self.fadeIn()
+        }
+        textLayer.add(fadeOutAnimation, forKey: "fadeOut")
+        CATransaction.commit()
+    }
+    
+    private func fadeIn() {
+        guard let textLayer = textLayer else { return }
+        
+        textLayer.opacity = 0.0
+        
+        let fadeInAnimation = CABasicAnimation(keyPath: "opacity")
+        fadeInAnimation.fromValue = 0.0
+        fadeInAnimation.toValue = 1.0
+        fadeInAnimation.duration = 0.2
+        fadeInAnimation.fillMode = .forwards
+        fadeInAnimation.isRemovedOnCompletion = false
+        
+        textLayer.add(fadeInAnimation, forKey: "fadeIn")
     }
     
     private func setupTextLayer() {
@@ -85,7 +147,12 @@ class MarqueeTextField: NSView {
         textLayer?.string = originalText
         
         let textWidth = originalText.size(withAttributes: [.font: NSFont.systemFont(ofSize: currentFontSize)]).width
-        textLayer?.frame = CGRect(x: 0, y: 0, width: textWidth, height: bounds.height)
+        let statusBarHeight = NSStatusBar.system.thickness
+        let font = NSFont.systemFont(ofSize: currentFontSize)
+        let textHeight = font.ascender - font.descender
+        let yOffset = (statusBarHeight - textHeight) / 2 + font.descender
+        
+        textLayer?.frame = CGRect(x: 0, y: yOffset, width: textWidth, height: textHeight)
         
         setupMaskLayer()
     }
