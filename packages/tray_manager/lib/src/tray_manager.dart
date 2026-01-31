@@ -16,6 +16,10 @@ const kEventOnTrayIconMouseUp = 'onTrayIconMouseUp';
 const kEventOnTrayIconRightMouseDown = 'onTrayIconRightMouseDown';
 const kEventOnTrayIconRightMouseUp = 'onTrayIconRightMouseUp';
 const kEventOnTrayMenuItemClick = 'onTrayMenuItemClick';
+const kEventOnMusicPlayerPlayPause = 'onMusicPlayerPlayPause';
+const kEventOnMusicPlayerPrevious = 'onMusicPlayerPrevious';
+const kEventOnMusicPlayerNext = 'onMusicPlayerNext';
+const kEventOnMusicPlayerSeek = 'onMusicPlayerSeek';
 
 enum TrayIconPosition { left, right }
 
@@ -68,6 +72,19 @@ class TrayManager {
               await setContextMenu(_menu!);
             }
           }
+          break;
+        case kEventOnMusicPlayerPlayPause:
+          listener.onMusicPlayerPlayPause();
+          break;
+        case kEventOnMusicPlayerPrevious:
+          listener.onMusicPlayerPrevious();
+          break;
+        case kEventOnMusicPlayerNext:
+          listener.onMusicPlayerNext();
+          break;
+        case kEventOnMusicPlayerSeek:
+          double position = call.arguments['position'];
+          listener.onMusicPlayerSeek(position);
           break;
       }
     }
@@ -276,6 +293,110 @@ class TrayManager {
       resultData['width'],
       resultData['height'],
     );
+  }
+
+  /// Sets up a music player popover with playback controls.
+  ///
+  /// This creates a popover with:
+  /// - Left side: Album artwork
+  /// - Right side: Song title and artist
+  /// - Playback controls: Previous, Play/Pause, Next
+  /// - Progress bar with current time and total time
+  /// - Frosted glass background with artwork-based color
+  ///
+  /// When the popover is set, left-clicking the tray icon will show it,
+  /// and right-clicking will show the context menu.
+  ///
+  /// @platforms macos
+  Future<void> setMusicPlayerPopover() async {
+    if (defaultTargetPlatform != TargetPlatform.macOS) {
+      throw UnsupportedError(
+          'setMusicPlayerPopover is only supported on macOS');
+    }
+    await _channel.invokeMethod('setMusicPlayerPopover');
+  }
+
+  /// Pops up the music player popover.
+  ///
+  /// This method manually shows the music player popover, similar to
+  /// [popUpContextMenu]. If the popover is already shown, it will be closed.
+  ///
+  /// @platforms macos
+  Future<void> popUpMusicPlayerPopover() async {
+    if (defaultTargetPlatform != TargetPlatform.macOS) {
+      throw UnsupportedError(
+          'popUpMusicPlayerPopover is only supported on macOS');
+    }
+    await _channel.invokeMethod('popUpMusicPlayerPopover');
+  }
+
+  /// Updates the album artwork in the music player popover.
+  ///
+  /// [base64Artwork] is the base64 encoded image data.
+  ///
+  /// @platforms macos
+  Future<void> updateMusicPlayerArtwork(String base64Artwork) async {
+    if (defaultTargetPlatform != TargetPlatform.macOS) {
+      throw UnsupportedError(
+          'updateMusicPlayerArtwork is only supported on macOS');
+    }
+    final Map<String, dynamic> arguments = {
+      'base64Artwork': base64Artwork,
+    };
+    await _channel.invokeMethod('updateMusicPlayerArtwork', arguments);
+  }
+
+  /// Updates the song information in the music player popover.
+  ///
+  /// [title] is the song title.
+  /// [artist] is the artist name.
+  ///
+  /// @platforms macos
+  Future<void> updateMusicPlayerInfo(String title, String artist) async {
+    if (defaultTargetPlatform != TargetPlatform.macOS) {
+      throw UnsupportedError(
+          'updateMusicPlayerInfo is only supported on macOS');
+    }
+    final Map<String, dynamic> arguments = {
+      'title': title,
+      'artist': artist,
+    };
+    await _channel.invokeMethod('updateMusicPlayerInfo', arguments);
+  }
+
+  /// Updates the playback progress in the music player popover.
+  ///
+  /// [currentTime] is the current playback position in seconds.
+  /// [totalTime] is the total duration in seconds.
+  ///
+  /// @platforms macos
+  Future<void> updateMusicPlayerProgress(
+      double currentTime, double totalTime) async {
+    if (defaultTargetPlatform != TargetPlatform.macOS) {
+      throw UnsupportedError(
+          'updateMusicPlayerProgress is only supported on macOS');
+    }
+    final Map<String, dynamic> arguments = {
+      'currentTime': currentTime,
+      'totalTime': totalTime,
+    };
+    await _channel.invokeMethod('updateMusicPlayerProgress', arguments);
+  }
+
+  /// Updates the play state in the music player popover.
+  ///
+  /// [isPlaying] is true if music is playing, false if paused.
+  ///
+  /// @platforms macos
+  Future<void> updateMusicPlayerPlayState(bool isPlaying) async {
+    if (defaultTargetPlatform != TargetPlatform.macOS) {
+      throw UnsupportedError(
+          'updateMusicPlayerPlayState is only supported on macOS');
+    }
+    final Map<String, dynamic> arguments = {
+      'isPlaying': isPlaying,
+    };
+    await _channel.invokeMethod('updateMusicPlayerPlayState', arguments);
   }
 }
 

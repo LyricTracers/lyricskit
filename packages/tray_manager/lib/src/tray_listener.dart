@@ -12,4 +12,16 @@ abstract mixin class TrayListener {
   void onTrayIconRightMouseUp() {}
 
   void onTrayMenuItemClick(MenuItem menuItem) {}
+
+  /// Emitted when the play/pause button is clicked in the music player popover.
+  void onMusicPlayerPlayPause() {}
+
+  /// Emitted when the previous button is clicked in the music player popover.
+  void onMusicPlayerPrevious() {}
+
+  /// Emitted when the next button is clicked in the music player popover.
+  void onMusicPlayerNext() {}
+
+  /// Emitted when the user seeks to a new position in the music player popover.
+  void onMusicPlayerSeek(double position) {}
 }
