@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:lyricskit/lyricskit.dart';
 import 'package:go_router/go_router.dart';
-import 'package:tray_manager/tray_manager.dart';
 import 'sync_enabled_provider.dart';
 import 'tray_font_provider.dart';
 
