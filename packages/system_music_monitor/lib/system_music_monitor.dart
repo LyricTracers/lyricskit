@@ -5,6 +5,8 @@ import 'system_music_info.dart';
 class SystemMusicMonitor {
   static const EventChannel _channel =
       EventChannel('com.system_music_monitor/music_stream');
+  static const MethodChannel _methodChannel =
+      MethodChannel('com.system_music_monitor/player_control');
 
   static Stream<SystemMusicInfo>? _stream;
 
@@ -23,9 +25,24 @@ class SystemMusicMonitor {
       }
       final musicInfo =
           SystemMusicInfo.fromMap(Map<dynamic, dynamic>.from(event));
-      // print('Received music info: $musicInfo');
       return musicInfo;
     });
     return _stream!;
+  }
+
+  static Future<void> playPause() async {
+    await _methodChannel.invokeMethod('playPause');
+  }
+
+  static Future<void> skipToNext() async {
+    await _methodChannel.invokeMethod('skipToNext');
+  }
+
+  static Future<void> skipToPrevious() async {
+    await _methodChannel.invokeMethod('skipToPrevious');
+  }
+
+  static Future<void> rewind() async {
+    await _methodChannel.invokeMethod('rewind');
   }
 }
