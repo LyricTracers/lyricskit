@@ -147,7 +147,6 @@ class LyricsSearchPage extends HookConsumerWidget
         );
         lyricsAsync.value = AsyncData(sortedLyrics);
         if (sortedLyrics.isNotEmpty) {
-          syncedLyrics.value = sortedLyrics[0];
           var savedIndex = 0;
           if (savedCacheKey != null) {
             for (var i = 0; i < sortedLyrics.length; i++) {
@@ -158,6 +157,7 @@ class LyricsSearchPage extends HookConsumerWidget
             }
           }
           selectedIndex.value = savedIndex;
+          syncedLyrics.value = sortedLyrics[savedIndex];
 
           if (savedCacheKey == null && sortedLyrics[0].cacheKey.isNotEmpty) {
             prefsManager.saveCacheKey(title, artist, sortedLyrics[0].cacheKey);
@@ -301,6 +301,9 @@ class LyricsSearchPage extends HookConsumerWidget
                 defaultCacheKey: defaultCacheKey,
                 title: titleController.text.trim(),
                 artist: artistController.text.trim(),
+                onSetDefault: (lyricsItem) {
+                  syncedLyrics.value = lyricsItem;
+                },
               ),
             ),
           ],
@@ -533,6 +536,7 @@ class _LyricsContent extends StatelessWidget {
   final ValueNotifier<String?> defaultCacheKey;
   final String title;
   final String artist;
+  final Function(Lyrics) onSetDefault;
 
   const _LyricsContent({
     required this.lyricsAsync,
@@ -542,6 +546,7 @@ class _LyricsContent extends StatelessWidget {
     required this.defaultCacheKey,
     required this.title,
     required this.artist,
+    required this.onSetDefault,
   });
 
   @override
@@ -559,6 +564,7 @@ class _LyricsContent extends StatelessWidget {
           defaultCacheKey: defaultCacheKey,
           title: title,
           artist: artist,
+          onSetDefault: onSetDefault,
         );
       },
       loading: () => const _LoadingState(),
@@ -629,6 +635,7 @@ class _LyricsListView extends StatelessWidget {
   final ValueNotifier<String?> defaultCacheKey;
   final String title;
   final String artist;
+  final Function(Lyrics) onSetDefault;
 
   const _LyricsListView({
     required this.lyrics,
@@ -638,6 +645,7 @@ class _LyricsListView extends StatelessWidget {
     required this.defaultCacheKey,
     required this.title,
     required this.artist,
+    required this.onSetDefault,
   });
 
   @override
@@ -665,6 +673,7 @@ class _LyricsListView extends StatelessWidget {
                     defaultCacheKey: defaultCacheKey,
                     title: title,
                     artist: artist,
+                    onSetDefault: onSetDefault,
                   ),
                 ),
               ],
@@ -690,6 +699,7 @@ class _SongList extends StatelessWidget {
   final ValueNotifier<String?> defaultCacheKey;
   final String title;
   final String artist;
+  final Function(Lyrics) onSetDefault;
 
   const _SongList({
     required this.lyrics,
@@ -697,6 +707,7 @@ class _SongList extends StatelessWidget {
     required this.defaultCacheKey,
     required this.title,
     required this.artist,
+    required this.onSetDefault,
   });
 
   @override
@@ -774,6 +785,8 @@ class _SongList extends StatelessWidget {
                     lyricsItem.cacheKey,
                   );
                   defaultCacheKey.value = lyricsItem.cacheKey;
+                  onSetDefault(lyricsItem);
+                  selectedIndex.value = index;
                 }
               },
               tooltip: '设为默认',
