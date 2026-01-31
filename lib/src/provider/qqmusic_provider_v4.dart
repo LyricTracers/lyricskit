@@ -168,12 +168,14 @@ class QQMusicProviderV4 implements LyricsProvider {
     );
 
     if (response.statusCode != 200) {
-      throw Exception('API request failed: ${response.statusCode}');
+      // throw Exception('API request failed: ${response.statusCode}');
+      print('API request failed: ${response.statusCode}');
     }
 
     final responseData = jsonDecode(response.body);
     if (responseData['code'] != 0 || responseData['request']['code'] != 0) {
-      throw Exception('API error: ${responseData['code']}');
+      // throw Exception('API error: ${responseData['code']}');
+      print('API error: ${responseData['code']}');
     }
 
     return responseData['request']['data'] as Map<String, dynamic>;
