@@ -7,7 +7,9 @@ import '../core/lyrics_metadata.dart';
 import '../model/lyrics_search_request.dart';
 import '../http/http_client_wrapper.dart';
 import 'lyrics_provider.dart';
-import 'qrc_decryptor.dart';
+import 'lyrics_provider_selection.dart';
+import '../utils/qrc_decryptor.dart';
+import '../cache/cache_manager.dart';
 
 class QQMusicProviderV4 implements LyricsProvider {
   static const String _searchBaseUrl = 'https://u.y.qq.com/cgi-bin/musicu.fcg';
@@ -32,9 +34,8 @@ class QQMusicProviderV4 implements LyricsProvider {
     if (searchResults.isEmpty) return [];
     final lyricsList = <Lyrics>[];
     for (final result in searchResults) {
-      final lyrics = await _fetchLyrics(result);
+      final lyrics = await _fetchLyrics(result, searchTerm: request.searchTerm);
       if (lyrics != null) {
-        _setLyricsMetadata(lyrics, result);
         lyricsList.add(lyrics);
       }
     }
@@ -226,9 +227,10 @@ class QQMusicProviderV4 implements LyricsProvider {
     return results;
   }
 
-  Future<Lyrics?> _fetchLyrics(Map<String, dynamic> result) async {
-    final title = result['title'] as String? ?? '';
-    final artist = result['artist'] as String? ?? '';
+  Future<Lyrics?> _fetchLyrics(Map<String, dynamic> result,
+      {required SearchTerm searchTerm}) async {
+    final title = result['title'] as String? ?? searchTerm.title ?? '';
+    final artist = result['artist'] as String? ?? searchTerm.artist ?? '';
     final album = result['album'] as String? ?? '';
     final duration = result['duration'] as int? ?? 0;
     final mid = result['mid'] as String? ?? '';
@@ -236,6 +238,22 @@ class QQMusicProviderV4 implements LyricsProvider {
 
     if (title.isEmpty || album.isEmpty || id.isEmpty || duration == 0) {
       return null;
+    }
+
+    final cacheKey = '${LyricsProviderType.qqMusicV4.name}:$title:$artist:$id';
+    final group =
+        searchTerm.toString().isNotEmpty ? searchTerm.toString() : cacheKey;
+    final cachedData =
+        await CacheManager.instance.cache.get(cacheKey, group: group);
+
+    if (cachedData != null) {
+      try {
+        final lyrics = Lyrics.fromJson(cachedData);
+        return lyrics;
+      } catch (e) {
+        print('parse cached lyrics error: $e');
+        await CacheManager.instance.cache.delete(cacheKey);
+      }
     }
 
     final param = {
@@ -263,7 +281,20 @@ class QQMusicProviderV4 implements LyricsProvider {
       param,
     );
 
-    return await _parseLyricsResponse(response);
+    final lyrics = await _parseLyricsResponse(response);
+
+    if (lyrics != null) {
+      _setLyricsMetadata(lyrics, result);
+      lyrics.cacheKey = cacheKey;
+      await CacheManager.instance.cache.set(
+        cacheKey,
+        lyrics.toJson(),
+        group: group,
+        permanent: true,
+      );
+    }
+
+    return lyrics;
   }
 
   Future<Lyrics?> _parseLyricsResponse(Map<String, dynamic> response) async {

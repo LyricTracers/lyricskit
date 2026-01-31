@@ -14,6 +14,27 @@ class LyricsLine {
     this.attachments = const Attachments(),
   });
 
+  factory LyricsLine.fromJson(Map<String, dynamic> json) {
+    final attachmentsData = json['attachments'] as Map<String, dynamic>?;
+    final attachments = attachmentsData != null
+        ? Attachments.fromJson(attachmentsData)
+        : const Attachments();
+
+    return LyricsLine(
+      content: json['content'] as String? ?? '',
+      position: (json['position'] as num?)?.toDouble() ?? 0.0,
+      attachments: attachments,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'content': content,
+      'position': position,
+      'attachments': attachments.toJson(),
+    };
+  }
+
   String get timeTag {
     final min = position ~/ 60;
     final sec = position - (min * 60);

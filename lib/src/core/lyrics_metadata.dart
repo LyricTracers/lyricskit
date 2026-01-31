@@ -5,6 +5,40 @@ class Metadata {
 
   const Metadata([Map<Key, Object> data = const {}]) : _data = data;
 
+  factory Metadata.fromJson(Map<String, dynamic> json) {
+    final data = <Key, Object>{};
+    for (final entry in json.entries) {
+      final key = Key(entry.key);
+      final value = entry.value;
+
+      if (key == Key.attachmentTags && value is List) {
+        final tags = <Tag>{};
+        for (final tagData in value) {
+          if (tagData is String) {
+            tags.add(Tag(tagData));
+          }
+        }
+        data[key] = tags;
+      } else {
+        data[key] = value;
+      }
+    }
+    return Metadata(data);
+  }
+
+  Map<String, dynamic> toJson() {
+    final json = <String, dynamic>{};
+    for (final entry in _data.entries) {
+      if (entry.key == Key.attachmentTags && entry.value is Set<Tag>) {
+        final tags = entry.value as Set<Tag>;
+        json[entry.key.rawValue] = tags.map((tag) => tag.rawValue).toList();
+      } else {
+        json[entry.key.rawValue] = entry.value;
+      }
+    }
+    return json;
+  }
+
   Object? operator [](Key key) => _data[key];
 
   Metadata copyWith(Map<Key, Object>? data) {

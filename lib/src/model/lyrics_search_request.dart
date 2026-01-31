@@ -42,4 +42,9 @@ sealed class SearchTerm with _$SearchTerm {
     }
     return parts.join(' ');
   }
+
+  @override
+  String toString() {
+    return searchKeyword;
+  }
 }

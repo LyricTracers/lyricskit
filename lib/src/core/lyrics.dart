@@ -6,16 +6,66 @@ class Lyrics {
   final List<LyricsLine> lines;
   final Map<IDTagKey, String> idTags;
   Metadata metadata;
+  String cacheKey;
 
   Lyrics({
     required this.lines,
     required this.idTags,
+    required this.cacheKey,
     this.metadata = const Metadata(),
   }) {
     for (var i = 0; i < lines.length; i++) {
       lines[i].lyrics = this;
       lines[i].index = i;
     }
+  }
+
+  factory Lyrics.fromJson(Map<String, dynamic> json) {
+    final linesData = json['lines'] as List?;
+    final idTagsData = json['idTags'] as Map<String, dynamic>?;
+    final metadataData = json['metadata'] as Map<String, dynamic>?;
+    final cacheKeyData = json['cacheKey'] as String?;
+
+    final lines = <LyricsLine>[];
+    if (linesData != null) {
+      for (final lineData in linesData) {
+        final line = LyricsLine.fromJson(lineData);
+        lines.add(line);
+      }
+    }
+
+    final idTags = <IDTagKey, String>{};
+    if (idTagsData != null) {
+      for (final entry in idTagsData.entries) {
+        idTags[IDTagKey(entry.key)] = entry.value as String;
+      }
+    }
+
+    final metadata = metadataData != null
+        ? Metadata.fromJson(metadataData)
+        : const Metadata();
+
+    final lyrics = Lyrics(
+      lines: lines,
+      idTags: idTags,
+      metadata: metadata,
+      cacheKey: cacheKeyData ?? '',
+    );
+    for (var i = 0; i < lines.length; i++) {
+      lines[i].lyrics = lyrics;
+      lines[i].index = i;
+    }
+
+    return lyrics;
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'lines': lines.map((line) => line.toJson()).toList(),
+      'idTags': idTags.map((key, value) => MapEntry(key.rawValue, value)),
+      'metadata': metadata.toJson(),
+      'cacheKey': cacheKey,
+    };
   }
 
   int get startIndex => 0;
@@ -114,7 +164,11 @@ class Lyrics {
 
     lines.sort((a, b) => a.position.compareTo(b.position));
 
-    final lyrics = Lyrics(lines: lines, idTags: idTags);
+    final lyrics = Lyrics(
+      lines: lines,
+      idTags: idTags,
+      cacheKey: '',
+    );
     _parseAttachments(lyrics, description);
 
     return lyrics;
@@ -245,7 +299,11 @@ class Lyrics {
 
     lines.sort((a, b) => a.position.compareTo(b.position));
 
-    final lyrics = Lyrics(lines: lines, idTags: idTags);
+    final lyrics = Lyrics(
+      lines: lines,
+      idTags: idTags,
+      cacheKey: '',
+    );
     _parseAttachments(lyrics, description);
 
     // print("!!!!!!lyrics end!!!!!!!!!");
@@ -303,7 +361,11 @@ class Lyrics {
 
     lines.sort((a, b) => a.position.compareTo(b.position));
 
-    final lyrics = Lyrics(lines: lines, idTags: idTags);
+    final lyrics = Lyrics(
+      lines: lines,
+      idTags: idTags,
+      cacheKey: '',
+    );
     _parseAttachments(lyrics, description);
 
     return lyrics;

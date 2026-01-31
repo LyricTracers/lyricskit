@@ -10,11 +10,13 @@ import 'package:go_router/go_router.dart';
 import 'sync_enabled_provider.dart';
 import 'settings_page.dart';
 import 'tray_font_provider.dart';
+import 'lyrics_preferences_manager.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Rhttp.init();
   await windowManager.ensureInitialized();
+  await CacheManager.instance.init();
 
   final httpClient = HttpClientWrapper(
     retryInterceptor: RetryInterceptor(
@@ -94,6 +96,80 @@ class LyricsSearchPage extends HookConsumerWidget
     final syncedLyrics = useState<Lyrics?>(null);
     final trayTitle = useState<String>('LyricsKit');
     final currentLineIndex = useState<int?>(null);
+    final defaultCacheKey = useState<String?>(null);
+
+    Future<void> _loadLyrics(
+      String title,
+      String artist,
+      LyricsSearchRequest request,
+    ) async {
+      final prefsManager = LyricsPreferencesManager();
+      final savedCacheKey = await prefsManager.getCacheKey(title, artist);
+      defaultCacheKey.value = savedCacheKey;
+
+      final allCachedLyrics = <Lyrics>[];
+
+      if (savedCacheKey != null) {
+        final cachedData = await CacheManager.instance.cache.get(
+          savedCacheKey,
+          group: request.searchTerm.toString(),
+        );
+        if (cachedData != null) {
+          try {
+            final groupData = await CacheManager.instance.cache
+                .getGroupDataByCacheKey(savedCacheKey);
+            for (final entry in groupData.entries) {
+              try {
+                final l = Lyrics.fromJson(entry.value);
+                allCachedLyrics.add(l);
+              } catch (e) {}
+            }
+          } catch (e) {
+            await prefsManager.deleteCacheKey(title, artist);
+            defaultCacheKey.value = null;
+          }
+        }
+      }
+      try {
+        final lyrics = await ref.read(combinedSearchProvider(request).future);
+
+        final mergedLyrics = <Lyrics>[...lyrics];
+        final cacheKeys = mergedLyrics.map((l) => l.cacheKey).toSet();
+        for (final cachedLyric in allCachedLyrics) {
+          if (!cacheKeys.contains(cachedLyric.cacheKey)) {
+            mergedLyrics.add(cachedLyric);
+          }
+        }
+
+        final sortedLyrics = LyricsSorter.sortByMatchScore(
+          mergedLyrics,
+          request,
+        );
+        lyricsAsync.value = AsyncData(sortedLyrics);
+        if (sortedLyrics.isNotEmpty) {
+          syncedLyrics.value = sortedLyrics[0];
+          var savedIndex = 0;
+          if (savedCacheKey != null) {
+            for (var i = 0; i < sortedLyrics.length; i++) {
+              if (sortedLyrics[i].cacheKey == savedCacheKey) {
+                savedIndex = i;
+                break;
+              }
+            }
+          }
+          selectedIndex.value = savedIndex;
+
+          if (savedCacheKey == null && sortedLyrics[0].cacheKey.isNotEmpty) {
+            prefsManager.saveCacheKey(title, artist, sortedLyrics[0].cacheKey);
+            defaultCacheKey.value = sortedLyrics[0].cacheKey;
+          }
+        } else {
+          lyricsAsync.value = const AsyncData([]);
+        }
+      } catch (e, stack) {
+        lyricsAsync.value = AsyncError(e, stack);
+      }
+    }
 
     useEffect(() {
       final musicInfo = systemMusicAsync.data;
@@ -114,25 +190,15 @@ class LyricsSearchPage extends HookConsumerWidget
               searchTerm: SearchTerm.info(title: title, artist: artist),
             );
             lyricsAsync.value = const AsyncLoading();
-            ref
-                .read(combinedSearchProvider(request).future)
-                .then((lyrics) {
-                  if (lyrics.isNotEmpty) {
-                    syncedLyrics.value = lyrics[0];
-                    lyricsAsync.value = AsyncData(lyrics);
-                    selectedIndex.value = 0;
-                  } else {
-                    lyricsAsync.value = const AsyncData([]);
-                  }
-                })
-                .catchError((error, stack) {
-                  lyricsAsync.value = AsyncError(error, stack);
-                });
+
+            _loadLyrics(title, artist, request).catchError((error, stack) {
+              lyricsAsync.value = AsyncError(error, stack);
+            });
           }
         }
       });
       return null;
-    }, [syncEnabled, systemMusicAsync.data?.title, syncedLyrics.value]);
+    }, [syncEnabled, systemMusicAsync.data?.title]);
 
     useEffect(() {
       final musicInfo = systemMusicAsync.data;
@@ -198,13 +264,9 @@ class LyricsSearchPage extends HookConsumerWidget
 
       lyricsAsync.value = const AsyncLoading();
       selectedIndex.value = 0;
+      defaultCacheKey.value = null;
 
-      try {
-        final lyrics = await ref.read(combinedSearchProvider(request).future);
-        lyricsAsync.value = AsyncData(lyrics);
-      } catch (e, stack) {
-        lyricsAsync.value = AsyncError(e, stack);
-      }
+      await _loadLyrics(title, artist, request);
     }, [titleController, artistController, ref]);
 
     return Scaffold(
@@ -235,12 +297,10 @@ class LyricsSearchPage extends HookConsumerWidget
                 lyricsAsync: lyricsAsync.value,
                 selectedIndex: selectedIndex,
                 showInlineTimeTag: showInlineTimeTag,
-                onLyricsSelected: (lyrics) {
-                  if (syncEnabled.value ?? true) {
-                    syncedLyrics.value = lyrics;
-                  }
-                },
                 currentLineIndex: currentLineIndex,
+                defaultCacheKey: defaultCacheKey,
+                title: titleController.text.trim(),
+                artist: artistController.text.trim(),
               ),
             ),
           ],
@@ -287,6 +347,15 @@ class LyricsSearchPage extends HookConsumerWidget
           label: '退出',
           onClick: (menuItem) {
             windowManager.destroy();
+          },
+        ),
+        MenuItem.separator(),
+        MenuItem(
+          key: 'clear_cache',
+          label: '清除缓存',
+          onClick: (menuItem) async {
+            await CacheManager.instance.cache.clear();
+            await LyricsPreferencesManager().clearAll();
           },
         ),
       ],
@@ -460,15 +529,19 @@ class _LyricsContent extends StatelessWidget {
   final AsyncValue<List<Lyrics>> lyricsAsync;
   final ValueNotifier<int> selectedIndex;
   final ValueNotifier<bool> showInlineTimeTag;
-  final Function(Lyrics)? onLyricsSelected;
   final ValueNotifier<int?> currentLineIndex;
+  final ValueNotifier<String?> defaultCacheKey;
+  final String title;
+  final String artist;
 
   const _LyricsContent({
     required this.lyricsAsync,
     required this.selectedIndex,
     required this.showInlineTimeTag,
-    this.onLyricsSelected,
     required this.currentLineIndex,
+    required this.defaultCacheKey,
+    required this.title,
+    required this.artist,
   });
 
   @override
@@ -482,8 +555,10 @@ class _LyricsContent extends StatelessWidget {
           lyrics: lyrics,
           selectedIndex: selectedIndex,
           showInlineTimeTag: showInlineTimeTag,
-          onLyricsSelected: onLyricsSelected,
           currentLineIndex: currentLineIndex,
+          defaultCacheKey: defaultCacheKey,
+          title: title,
+          artist: artist,
         );
       },
       loading: () => const _LoadingState(),
@@ -550,15 +625,19 @@ class _LyricsListView extends StatelessWidget {
   final List<Lyrics> lyrics;
   final ValueNotifier<int> selectedIndex;
   final ValueNotifier<bool> showInlineTimeTag;
-  final Function(Lyrics)? onLyricsSelected;
   final ValueNotifier<int?> currentLineIndex;
+  final ValueNotifier<String?> defaultCacheKey;
+  final String title;
+  final String artist;
 
   const _LyricsListView({
     required this.lyrics,
     required this.selectedIndex,
     required this.showInlineTimeTag,
-    this.onLyricsSelected,
     required this.currentLineIndex,
+    required this.defaultCacheKey,
+    required this.title,
+    required this.artist,
   });
 
   @override
@@ -583,7 +662,9 @@ class _LyricsListView extends StatelessWidget {
                   child: _SongList(
                     lyrics: lyrics,
                     selectedIndex: selectedIndex,
-                    onLyricsSelected: onLyricsSelected,
+                    defaultCacheKey: defaultCacheKey,
+                    title: title,
+                    artist: artist,
                   ),
                 ),
               ],
@@ -606,12 +687,16 @@ class _LyricsListView extends StatelessWidget {
 class _SongList extends StatelessWidget {
   final List<Lyrics> lyrics;
   final ValueNotifier<int> selectedIndex;
-  final Function(Lyrics)? onLyricsSelected;
+  final ValueNotifier<String?> defaultCacheKey;
+  final String title;
+  final String artist;
 
   const _SongList({
     required this.lyrics,
     required this.selectedIndex,
-    this.onLyricsSelected,
+    required this.defaultCacheKey,
+    required this.title,
+    required this.artist,
   });
 
   @override
@@ -621,19 +706,46 @@ class _SongList extends StatelessWidget {
       itemBuilder: (context, index) {
         final lyricsItem = lyrics[index];
         final isSelected = index == selectedIndex.value;
+        final isDefault = lyricsItem.cacheKey == defaultCacheKey.value;
         return Container(
           color: isSelected
-              ? Theme.of(context).colorScheme.primary.withOpacity(0.12)
+              ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.12)
               : Colors.transparent,
           child: ListTile(
-            title: Text(
-              lyricsItem.idTags[IDTagKey('title')] ?? '未知歌曲',
-              style: TextStyle(
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                color: isSelected
-                    ? Theme.of(context).colorScheme.primary
-                    : null,
-              ),
+            title: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    lyricsItem.idTags[IDTagKey('title')] ?? '未知歌曲',
+                    style: TextStyle(
+                      fontWeight: isSelected
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                      color: isSelected
+                          ? Theme.of(context).colorScheme.primary
+                          : null,
+                    ),
+                  ),
+                ),
+                if (isDefault)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primary,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      '默认',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onPrimary,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
+              ],
             ),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -648,10 +760,27 @@ class _SongList extends StatelessWidget {
                 ),
               ],
             ),
+            trailing: IconButton(
+              icon: Icon(
+                isDefault ? Icons.star : Icons.star_border,
+                color: isDefault ? Colors.amber : null,
+              ),
+              onPressed: () async {
+                if (lyricsItem.cacheKey.isNotEmpty && !isDefault) {
+                  final prefsManager = LyricsPreferencesManager();
+                  await prefsManager.saveCacheKey(
+                    title,
+                    artist,
+                    lyricsItem.cacheKey,
+                  );
+                  defaultCacheKey.value = lyricsItem.cacheKey;
+                }
+              },
+              tooltip: '设为默认',
+            ),
             selected: isSelected,
             onTap: () {
               selectedIndex.value = index;
-              onLyricsSelected?.call(lyricsItem);
             },
           ),
         );

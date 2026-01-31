@@ -1,11 +1,86 @@
 abstract class LyricsLineAttachment {
   String get description;
+  Map<String, dynamic> toJson();
 }
 
 class Attachments {
   final Map<Tag, LyricsLineAttachment> content;
 
   const Attachments({this.content = const {}});
+
+  factory Attachments.fromJson(Map<String, dynamic> json) {
+    final contentData = json['content'] as Map<String, dynamic>?;
+    final content = <Tag, LyricsLineAttachment>{};
+
+    if (contentData != null) {
+      for (final entry in contentData.entries) {
+        final tag = Tag(entry.key);
+        final attachmentData = entry.value as Map<String, dynamic>?;
+        if (attachmentData != null) {
+          final attachment = _parseAttachmentFromJson(tag, attachmentData);
+          if (attachment != null) {
+            content[tag] = attachment;
+          }
+        }
+      }
+    }
+
+    return Attachments(content: content);
+  }
+
+  static LyricsLineAttachment? _parseAttachmentFromJson(
+      Tag tag, Map<String, dynamic> json) {
+    final type = json['type'] as String?;
+
+    if (type == 'PlainText') {
+      final text = json['text'] as String?;
+      return text != null ? PlainText(text) : null;
+    } else if (type == 'InlineTimeTag') {
+      final tagsData = json['tags'] as List?;
+      final tags = <TimeTag>[];
+      if (tagsData != null) {
+        for (final tagData in tagsData) {
+          final index = tagData['index'] as int?;
+          final time = (tagData['time'] as num?)?.toDouble();
+          if (index != null && time != null) {
+            tags.add(TimeTag(index: index, time: time));
+          }
+        }
+      }
+      final duration = (json['duration'] as num?)?.toDouble();
+      return InlineTimeTag(tags: tags, duration: duration);
+    } else if (type == 'RangeAttribute') {
+      final attributesData = json['attributes'] as List?;
+      final attributes = <Attribute>[];
+      if (attributesData != null) {
+        for (final attrData in attributesData) {
+          final rangeData = attrData['range'] as Map<String, dynamic>?;
+          if (rangeData != null) {
+            final start = rangeData['start'] as int?;
+            final end = rangeData['end'] as int?;
+            final content = attrData['content'] as String?;
+            if (start != null && end != null && content != null) {
+              attributes.add(Attribute(
+                range: Range(start, end),
+                content: content,
+              ));
+            }
+          }
+        }
+      }
+      return RangeAttribute(attributes: attributes);
+    }
+
+    return null;
+  }
+
+  Map<String, dynamic> toJson() {
+    final contentData = <String, dynamic>{};
+    for (final entry in content.entries) {
+      contentData[entry.key.rawValue] = entry.value.toJson();
+    }
+    return {'content': contentData};
+  }
 
   InlineTimeTag? get timetag => content[Tag.timetag] as InlineTimeTag?;
   RangeAttribute? get furigana => content[Tag.furigana] as RangeAttribute?;
@@ -99,6 +174,10 @@ class PlainText implements LyricsLineAttachment {
   @override
   String get description => text;
 
+  Map<String, dynamic> toJson() {
+    return {'type': 'PlainText', 'text': text};
+  }
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -125,6 +204,15 @@ class InlineTimeTag implements LyricsLineAttachment {
       return '$result<$durationMSec>';
     }
     return result;
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'type': 'InlineTimeTag',
+      'tags':
+          tags.map((tag) => {'index': tag.index, 'time': tag.time}).toList(),
+      'duration': duration,
+    };
   }
 
   static InlineTimeTag? fromString(String description) {
@@ -179,6 +267,13 @@ class RangeAttribute implements LyricsLineAttachment {
   @override
   String get description => attributes.map((attr) => attr.description).join();
 
+  Map<String, dynamic> toJson() {
+    return {
+      'type': 'RangeAttribute',
+      'attributes': attributes.map((attr) => attr.toJson()).toList(),
+    };
+  }
+
   static RangeAttribute? fromString(String description) {
     final regex = RegExp(r'<([^,]+),(\d+),(\d+)>');
     final matches = regex.allMatches(description);
@@ -202,6 +297,13 @@ class Attribute {
   const Attribute({required this.range, required this.content});
 
   String get description => '<$content,${range.start},${range.end}>';
+
+  Map<String, dynamic> toJson() {
+    return {
+      'range': {'start': range.start, 'end': range.end},
+      'content': content,
+    };
+  }
 
   @override
   bool operator ==(Object other) =>

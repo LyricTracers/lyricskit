@@ -7,6 +7,8 @@ import '../core/lyrics_metadata.dart';
 import '../model/lyrics_search_request.dart';
 import '../http/http_client_wrapper.dart';
 import 'lyrics_provider.dart';
+import 'lyrics_provider_selection.dart';
+import '../cache/cache_manager.dart';
 
 class KugouProvider implements LyricsProvider {
   static const String _searchBaseUrl = 'http://lyrics.kugou.com/search';
@@ -44,7 +46,7 @@ class KugouProvider implements LyricsProvider {
 
     final lyricsList = <Lyrics>[];
     for (final result in searchResults) {
-      final lyrics = await _fetchLyrics(result);
+      final lyrics = await _fetchLyrics(result, searchTerm: request.searchTerm);
       if (lyrics != null) {
         lyricsList.add(lyrics);
       }
@@ -104,9 +106,34 @@ class KugouProvider implements LyricsProvider {
     }
   }
 
-  Future<Lyrics?> _fetchLyrics(Map<String, dynamic> result) async {
+  Future<Lyrics?> _fetchLyrics(Map<String, dynamic> result,
+      {required SearchTerm searchTerm}) async {
+    final id = result['id']?.toString() ?? '';
+    final title = result['song']?.toString() ?? searchTerm.title ?? '';
+    final artist = result['singer']?.toString() ?? searchTerm.artist ?? '';
+
+    if (id.isEmpty) {
+      return null;
+    }
+
+    final cacheKey = '${LyricsProviderType.kugou.name}:$title:$artist:$id';
+    final group =
+        searchTerm.toString().isNotEmpty ? searchTerm.toString() : cacheKey;
+    final cachedData =
+        await CacheManager.instance.cache.get(cacheKey, group: group);
+
+    if (cachedData != null) {
+      try {
+        final lyrics = Lyrics.fromJson(cachedData);
+        return lyrics;
+      } catch (e) {
+        print('parse cached lyrics error: $e');
+        await CacheManager.instance.cache.delete(cacheKey);
+      }
+    }
+
     final params = <String, String>{
-      'id': result['id']?.toString() ?? '',
+      'id': id,
       'accesskey': result['accesskey']?.toString() ?? '',
       'fmt': 'krc',
       'charset': 'utf8',
@@ -127,7 +154,19 @@ class KugouProvider implements LyricsProvider {
         return null;
       }
 
-      return _parseLyricsResponse(response.body, result);
+      final lyrics = _parseLyricsResponse(response.body, result);
+
+      if (lyrics != null) {
+        lyrics.cacheKey = cacheKey;
+        await CacheManager.instance.cache.set(
+          cacheKey,
+          lyrics.toJson(),
+          group: group,
+          permanent: true,
+        );
+      }
+
+      return lyrics;
     } catch (e) {
       return null;
     }

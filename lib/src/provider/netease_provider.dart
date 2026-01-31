@@ -4,6 +4,8 @@ import '../core/lyrics.dart';
 import '../model/lyrics_search_request.dart';
 import '../http/http_client_wrapper.dart';
 import 'lyrics_provider.dart';
+import 'lyrics_provider_selection.dart';
+import '../cache/cache_manager.dart';
 
 class NetEaseProvider implements LyricsProvider {
   static const String _searchBaseUrl = 'http://music.163.com/api/search/pc?';
@@ -24,9 +26,12 @@ class NetEaseProvider implements LyricsProvider {
 
     final lyricsList = <Lyrics>[];
     for (final result in searchResults) {
-      final lyrics = await _fetchLyrics(result['id'] as int);
+      final lyrics = await _fetchLyrics(
+        result['id'] as int,
+        searchTerm: request.searchTerm,
+        result: result,
+      );
       if (lyrics != null) {
-        _setLyricsMetadata(lyrics, result);
         lyricsList.add(lyrics);
       }
     }
@@ -137,7 +142,33 @@ class NetEaseProvider implements LyricsProvider {
     return List<Map<String, dynamic>>.from(data['result']['songs']);
   }
 
-  Future<Lyrics?> _fetchLyrics(int id) async {
+  Future<Lyrics?> _fetchLyrics(
+    int id, {
+    required SearchTerm searchTerm,
+    Map<String, dynamic>? result,
+  }) async {
+    final title = result?['name']?.toString() ?? searchTerm.title ?? '';
+    final artist = result != null &&
+            result['artists'] != null &&
+            (result['artists'] as List).isNotEmpty
+        ? (result['artists'] as List).first['name']?.toString() ?? ''
+        : searchTerm.artist ?? '';
+    final cacheKey = '${LyricsProviderType.netEase.name}:$title:$artist:$id';
+    final group =
+        searchTerm.toString().isNotEmpty ? searchTerm.toString() : cacheKey;
+    final cachedData =
+        await CacheManager.instance.cache.get(cacheKey, group: group);
+
+    if (cachedData != null) {
+      try {
+        final lyrics = Lyrics.fromJson(cachedData);
+        return lyrics;
+      } catch (e) {
+        print('parse cached lyrics error: $e');
+        await CacheManager.instance.cache.delete(cacheKey);
+      }
+    }
+
     final params = <String, String>{
       'id': id.toString(),
       'lv': '1',
@@ -154,7 +185,22 @@ class NetEaseProvider implements LyricsProvider {
 
     if (response.statusCode != 200) return null;
 
-    return _parseLyricsResponse(response.body);
+    final lyrics = _parseLyricsResponse(response.body);
+
+    if (lyrics != null) {
+      if (result != null) {
+        _setLyricsMetadata(lyrics, result);
+      }
+      lyrics.cacheKey = cacheKey;
+      await CacheManager.instance.cache.set(
+        cacheKey,
+        lyrics.toJson(),
+        group: group,
+        permanent: true,
+      );
+    }
+
+    return lyrics;
   }
 
   HttpHeaders _buildLyricsRequestHeaders() {
@@ -184,12 +230,11 @@ class NetEaseProvider implements LyricsProvider {
 
     if (lyricContent == null || lyricContent.isEmpty) return null;
 
-    Lyrics? lyrics;
-
     final kLyricContent = data['klyric']?['lyric'];
     final hasKLyric =
         kLyricContent != null && kLyricContent.toString().isNotEmpty;
 
+    Lyrics? lyrics;
     if (hasKLyric) {
       lyrics = Lyrics.fromString(kLyricContent.toString(), isKLyric: true);
     } else {

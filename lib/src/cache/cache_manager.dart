@@ -1,0 +1,32 @@
+import 'package:persistent_cache_flutter/persistent_cache_flutter.dart';
+
+class CacheManager {
+  static CacheManager? _instance;
+
+  late final PersistentApiCache<Map<String, dynamic>> _cache;
+  bool _initialized = false;
+
+  CacheManager._internal() {
+    _cache = PersistentApiCache<Map<String, dynamic>>(
+      'lyrics_cache',
+      options: const CacheOptions(
+        enabled: true,
+        defaultDuration: Duration(days: 365),
+      ),
+    );
+  }
+
+  static CacheManager get instance {
+    _instance ??= CacheManager._internal();
+    return _instance!;
+  }
+
+  Future<void> init() async {
+    if (!_initialized) {
+      await _cache.init();
+      _initialized = true;
+    }
+  }
+
+  PersistentApiCache<Map<String, dynamic>> get cache => _cache;
+}

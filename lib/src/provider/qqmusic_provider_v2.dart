@@ -5,6 +5,8 @@ import '../core/lyrics_metadata.dart';
 import '../model/lyrics_search_request.dart';
 import '../http/http_client_wrapper.dart';
 import 'lyrics_provider.dart';
+import 'lyrics_provider_selection.dart';
+import '../cache/cache_manager.dart';
 
 class QQMusicProviderV2 implements LyricsProvider {
   static const String _searchBaseUrl =
@@ -25,9 +27,12 @@ class QQMusicProviderV2 implements LyricsProvider {
     final lyricsList = <Lyrics>[];
     for (final result in searchResults) {
       final lyrics = await _fetchLyrics(
-          '${result['songid']}', result['songmid'] as String);
+        '${result['songid']}',
+        result['songmid'] as String,
+        searchTerm: request.searchTerm,
+        result: result,
+      );
       if (lyrics != null) {
-        _setLyricsMetadata(lyrics, result);
         lyricsList.add(lyrics);
       }
     }
@@ -55,16 +60,21 @@ class QQMusicProviderV2 implements LyricsProvider {
       lyrics.idTags[IDTagKey('length')] = interval.toString();
     }
 
+    final metadataUpdates = <Key, Object>{};
     if (result['songmid'] != null) {
       final songmid = result['songmid']?.toString() ?? '';
-      lyrics.metadata = lyrics.metadata.copyWith({Key.serviceToken: songmid});
+      metadataUpdates[Key.serviceToken] = songmid;
     }
 
     if (result['songmid'] != null) {
       final songmid = int.tryParse(result['songmid']!.toString()) ?? 0;
       final artworkURL =
           'http://imgcache.qq.com/music/photo/album/${songmid % 100}/$songmid.jpg';
-      lyrics.metadata = lyrics.metadata.copyWith({Key.artworkURL: artworkURL});
+      metadataUpdates[Key.artworkURL] = artworkURL;
+    }
+
+    if (metadataUpdates.isNotEmpty) {
+      lyrics.metadata = lyrics.metadata.copyWith(metadataUpdates);
     }
 
     lyrics.idTags.remove(IDTagKey('qqMusicKana'));
@@ -125,7 +135,35 @@ class QQMusicProviderV2 implements LyricsProvider {
     return List<Map<String, dynamic>>.from(data['data']['song']['list']);
   }
 
-  Future<Lyrics?> _fetchLyrics(String songId, String songMid) async {
+  Future<Lyrics?> _fetchLyrics(
+    String songId,
+    String songMid, {
+    required SearchTerm searchTerm,
+    Map<String, dynamic>? result,
+  }) async {
+    final title = result?['songname']?.toString() ?? searchTerm.title ?? '';
+    final artist = result != null &&
+            result['singer'] != null &&
+            (result['singer'] as List).isNotEmpty
+        ? (result['singer'] as List).first['name']?.toString() ?? ''
+        : searchTerm.artist ?? '';
+    final cacheKey =
+        '${LyricsProviderType.qqMusicV2.name}:$title:$artist:$songMid';
+    final group =
+        searchTerm.toString().isNotEmpty ? searchTerm.toString() : cacheKey;
+    final cachedData =
+        await CacheManager.instance.cache.get(cacheKey, group: group);
+
+    if (cachedData != null) {
+      try {
+        final lyrics = Lyrics.fromJson(cachedData);
+        return lyrics;
+      } catch (e) {
+        print('parse cached lyrics error: $e');
+        await CacheManager.instance.cache.delete(cacheKey);
+      }
+    }
+
     final data = <String, String>{
       "nobase64": "1",
       "format": 'json',
@@ -141,7 +179,22 @@ class QQMusicProviderV2 implements LyricsProvider {
 
     if (response.statusCode != 200) return null;
 
-    return _parseLyricsResponse(response.body);
+    final lyrics = _parseLyricsResponse(response.body);
+
+    if (lyrics != null) {
+      if (result != null) {
+        _setLyricsMetadata(lyrics, result);
+      }
+      lyrics.cacheKey = cacheKey;
+      await CacheManager.instance.cache.set(
+        cacheKey,
+        lyrics.toJson(),
+        group: group,
+        permanent: true,
+      );
+    }
+
+    return lyrics;
   }
 
   Lyrics? _parseLyricsResponse(String responseBody) {

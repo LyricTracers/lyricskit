@@ -386,11 +386,6 @@ mixin _$SearchTerm {
 
   @override
   int get hashCode => Object.hash(runtimeType, title, artist, keyword);
-
-  @override
-  String toString() {
-    return 'SearchTerm(title: $title, artist: $artist, keyword: $keyword)';
-  }
 }
 
 /// @nodoc
@@ -621,11 +616,6 @@ class _SearchTerm extends SearchTerm {
 
   @override
   int get hashCode => Object.hash(runtimeType, title, artist, keyword);
-
-  @override
-  String toString() {
-    return 'SearchTerm(title: $title, artist: $artist, keyword: $keyword)';
-  }
 }
 
 /// @nodoc
