@@ -6,6 +6,10 @@ let kEventOnTrayIconMouseUp = "onTrayIconMouseUp"
 let kEventOnTrayIconRightMouseDown = "onTrayIconRightMouseDown"
 let kEventOnTrayIconRightMouseUp = "onTrayIconRightMouseUp"
 let kEventOnTrayMenuItemClick = "onTrayMenuItemClick"
+let kEventOnMusicPlayerPlayPause = "onMusicPlayerPlayPause"
+let kEventOnMusicPlayerPrevious = "onMusicPlayerPrevious"
+let kEventOnMusicPlayerNext = "onMusicPlayerNext"
+let kEventOnMusicPlayerSeek = "onMusicPlayerSeek"
 
 extension NSRect {
     var topLeft: CGPoint {
@@ -26,6 +30,9 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
     
     var trayIcon: TrayIcon?
     var trayMenu: TrayMenu?
+    var popover: NSPopover?
+    var popoverContentViewController: PopoverContentViewController?
+    var isPopoverShown: Bool = false
     
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(name: "tray_manager", binaryMessenger: registrar.messenger)
@@ -71,6 +78,24 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
             break
         case "popUpContextMenu":
             popUpContextMenu(call, result: result)
+            break
+        case "setMusicPlayerPopover":
+            setMusicPlayerPopover(call, result: result)
+            break
+        case "popUpMusicPlayerPopover":
+            popUpMusicPlayerPopover(call, result: result)
+            break
+        case "updateMusicPlayerArtwork":
+            updateMusicPlayerArtwork(call, result: result)
+            break
+        case "updateMusicPlayerInfo":
+            updateMusicPlayerInfo(call, result: result)
+            break
+        case "updateMusicPlayerProgress":
+            updateMusicPlayerProgress(call, result: result)
+            break
+        case "updateMusicPlayerPlayState":
+            updateMusicPlayerPlayState(call, result: result)
             break
         default:
             result(FlutterMethodNotImplemented)
@@ -241,6 +266,9 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
         }
         trayMenu?.delegate = self
         
+        ensureTrayIcon()
+        trayIcon?.setMenu(trayMenu)
+        
         result(true)
     }
     
@@ -249,6 +277,136 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
             trayIcon.statusItem?.menu = trayMenu
             trayIcon.statusItem?.button?.performClick(trayIcon)
         }
+        result(true)
+    }
+    
+    public func setMusicPlayerPopover(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        ensureTrayIcon()
+        
+        if popover == nil {
+            popover = NSPopover()
+            popover?.behavior = .transient
+            popover?.animates = true
+            popover?.appearance = NSAppearance(named: .aqua)
+        }
+        
+        if popoverContentViewController == nil {
+            popoverContentViewController = PopoverContentViewController()
+            
+            popoverContentViewController?.setOnPlayPause { [weak self] in
+                self?.channel.invokeMethod(kEventOnMusicPlayerPlayPause, arguments: nil, result: nil)
+            }
+            
+            popoverContentViewController?.setOnPrevious { [weak self] in
+                self?.channel.invokeMethod(kEventOnMusicPlayerPrevious, arguments: nil, result: nil)
+            }
+            
+            popoverContentViewController?.setOnNext { [weak self] in
+                self?.channel.invokeMethod(kEventOnMusicPlayerNext, arguments: nil, result: nil)
+            }
+            
+            popoverContentViewController?.setOnSeek { [weak self] position in
+                self?.channel.invokeMethod(kEventOnMusicPlayerSeek, arguments: ["position": position], result: nil)
+            }
+        }
+        
+        popover?.contentViewController = popoverContentViewController
+        popover?.contentSize = NSSize(width: 360, height: 140)
+        popover?.contentViewController?.view.layer?.backgroundColor = .clear
+        popover?.contentViewController?.view.layer?.cornerRadius = 12
+        popover?.contentViewController?.view.layer?.masksToBounds = true
+        
+        trayIcon?.onPopoverShow = { [weak self] in
+            self?.isPopoverShown = true
+        }
+        
+        trayIcon?.onPopoverClose = { [weak self] in
+            self?.isPopoverShown = false
+        }
+        
+        trayIcon?.setPopover(popover)
+        trayIcon?.setMenu(trayMenu)
+        
+        result(true)
+    }
+    
+    public func popUpMusicPlayerPopover(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        trayIcon?.popUpPopover()
+        result(true)
+    }
+    
+    public func updateMusicPlayerArtwork(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        guard isPopoverShown else {
+            result(true)
+            return
+        }
+        
+        guard let args = call.arguments as? [String: Any],
+              let base64Artwork = args["base64Artwork"] as? String else {
+            result(FlutterError(code: "INVALID_ARGUMENTS", message: "Invalid arguments", details: nil))
+            return
+        }
+        
+        guard let imageData = Data(base64Encoded: base64Artwork, options: .ignoreUnknownCharacters),
+              let image = NSImage(data: imageData) else {
+            result(FlutterError(code: "INVALID_IMAGE", message: "Failed to create image from base64", details: nil))
+            return
+        }
+        
+        popoverContentViewController?.setArtwork(image)
+        result(true)
+    }
+    
+    public func updateMusicPlayerInfo(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        guard isPopoverShown else {
+            result(true)
+            return
+        }
+        
+        guard let args = call.arguments as? [String: Any],
+              let title = args["title"] as? String,
+              let artist = args["artist"] as? String else {
+            result(FlutterError(code: "INVALID_ARGUMENTS", message: "Invalid arguments", details: nil))
+            return
+        }
+        
+        popoverContentViewController?.setTitle(title)
+        popoverContentViewController?.setArtist(artist)
+        result(true)
+    }
+    
+    public func updateMusicPlayerProgress(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        guard isPopoverShown else {
+            result(true)
+            return
+        }
+        
+        guard let args = call.arguments as? [String: Any],
+              let currentTime = args["currentTime"] as? Double,
+              let totalTime = args["totalTime"] as? Double else {
+            result(FlutterError(code: "INVALID_ARGUMENTS", message: "Invalid arguments", details: nil))
+            return
+        }
+        
+        popoverContentViewController?.setCurrentTime(currentTime)
+        popoverContentViewController?.setTotalTime(totalTime)
+        popoverContentViewController?.setProgress(currentTime)
+        result(true)
+    }
+    
+    public func updateMusicPlayerPlayState(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        guard isPopoverShown else {
+            result(true)
+            return
+        }
+        
+        guard let args = call.arguments as? [String: Any],
+              let isPlaying = args["isPlaying"] as? Bool else {
+            result(FlutterError(code: "INVALID_ARGUMENTS", message: "Invalid arguments", details: nil))
+            return
+        }
+        
+        popoverContentViewController?.setPlayState(isPlaying)
         result(true)
     }
     

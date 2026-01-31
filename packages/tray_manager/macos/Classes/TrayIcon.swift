@@ -298,17 +298,22 @@ class MarqueeTextField: NSView {
     }
 }
 
-public class TrayIcon: NSView {
+public class TrayIcon: NSView, NSPopoverDelegate, NSMenuDelegate {
     public var onTrayIconMouseDown:(() -> Void)?
     public var onTrayIconMouseUp:(() -> Void)?
     public var onTrayIconRightMouseDown:(() -> Void)?
     public var onTrayIconRightMouseUp:(() -> Void)?
+    public var onPopoverShow:(() -> Void)?
+    public var onPopoverClose:(() -> Void)?
     
     var statusItem: NSStatusItem?
     
     private var marqueeTextField: MarqueeTextField?
     private var currentFontSize: CGFloat = 12
     private var useMarqueeMode: Bool = false
+    private var popover: NSPopover?
+    private var trayMenu: NSMenu?
+    private var isPopoverShown: Bool = false
     
     public init() {
         super.init(frame: NSRect.zero)
@@ -410,14 +415,63 @@ public class TrayIcon: NSView {
         }
     }
     
+    public func setPopover(_ popover: NSPopover?) {
+        self.popover = popover
+        popover?.behavior = .transient
+        popover?.animates = true
+        popover?.delegate = self
+    }
+    
+    public func popoverDidClose(_ notification: Notification) {
+        isPopoverShown = false
+        onPopoverClose?()
+    }
+    
+    public func setMenu(_ menu: NSMenu?) {
+        trayMenu = menu
+        trayMenu?.delegate = self
+        statusItem?.menu = nil
+    }
+    
+    public func menuDidClose(_ menu: NSMenu) {
+        statusItem?.menu = nil
+    }
+    
+    public func popUpMenu() {
+        if let menu = trayMenu {
+            statusItem?.menu = menu
+            statusItem?.button?.performClick(nil)
+        }
+    }
+    
+    public func popUpPopover() {
+        if let popover = popover {
+            if popover.isShown {
+                popover.close()
+                isPopoverShown = false
+                onPopoverClose?()
+            } else {
+                // statusItem?.button?.highlight(true)
+                popover.contentSize = NSSize(width: 360, height: 140)
+                popover.show(relativeTo: bounds, of: self, preferredEdge: .minY)
+                isPopoverShown = true
+                onPopoverShow?()
+            }
+        }
+    }
+    
     public override func mouseDown(with event: NSEvent) {
-        statusItem?.button?.highlight(true)
-        onTrayIconMouseDown?()
+        if event.buttonNumber == 0 {
+            statusItem?.button?.highlight(true)
+            onTrayIconMouseDown?()
+        }
     }
     
     public override func mouseUp(with event: NSEvent) {
-        statusItem?.button?.highlight(false)
-        onTrayIconMouseUp?()
+        if event.buttonNumber == 0 {
+            statusItem?.button?.highlight(false)
+            onTrayIconMouseUp?()
+        }
     }
     
     public override func rightMouseDown(with event: NSEvent) {
