@@ -417,6 +417,7 @@ public class TrayIcon: NSView, NSPopoverDelegate, NSMenuDelegate {
     
     public func setPopover(_ popover: NSPopover?) {
         self.popover = popover
+        popover?.appearance = NSAppearance(named: .vibrantDark)
         popover?.behavior = .transient
         popover?.animates = true
         popover?.delegate = self

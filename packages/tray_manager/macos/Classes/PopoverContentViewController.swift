@@ -54,7 +54,7 @@ public class PopoverContentViewController: NSViewController {
         containerView.addSubview(backgroundImageView)
         
         visualEffectView = NSVisualEffectView()
-        visualEffectView.material = .underWindowBackground
+        visualEffectView.material = .popover
         visualEffectView.blendingMode = .behindWindow
         visualEffectView.state = .active
         visualEffectView.alphaValue = 0.3
@@ -65,13 +65,50 @@ public class PopoverContentViewController: NSViewController {
         
         setupUI(in: containerView)
         setupConstraints(in: containerView)
+        setDefaultArtwork()
+    }
+    
+    private func setDefaultArtwork() {
+        let defaultImage = createDefaultArtwork()
+        setArtwork(defaultImage)
+    }
+    
+    private func createDefaultArtwork() -> NSImage {
+        let size = NSSize(width: 80, height: 80)
+        let image = NSImage(size: size)
+        image.lockFocus()
         
-        NSLayoutConstraint.activate([
-            containerView.widthAnchor.constraint(equalToConstant: 360),
-            containerView.heightAnchor.constraint(equalToConstant: 140)
-        ])
+        let rect = NSRect(origin: .zero, size: size)
+        let path = NSBezierPath(roundedRect: rect, xRadius: 10, yRadius: 10)
         
-        preferredContentSize = NSSize(width: 360, height: 140)
+        let gradient = NSGradient(colors: [
+            NSColor.systemBlue.withAlphaComponent(0.6),
+            NSColor.systemPurple.withAlphaComponent(0.4)
+        ], atLocations: [0.0, 1.0], colorSpace: .deviceRGB)
+        gradient?.draw(in: rect, angle: 135)
+        
+        path.fill()
+        
+        NSColor.white.withAlphaComponent(0.9).setFill()
+        let musicNotePath = NSBezierPath()
+        
+        let centerX = size.width / 2
+        let centerY = size.height / 2
+        let noteSize: CGFloat = 24
+        
+        musicNotePath.move(to: NSPoint(x: centerX - noteSize * 0.4, y: centerY + noteSize * 0.3))
+        musicNotePath.line(to: NSPoint(x: centerX - noteSize * 0.4, y: centerY - noteSize * 0.3))
+        musicNotePath.line(to: NSPoint(x: centerX - noteSize * 0.2, y: centerY - noteSize * 0.3))
+        musicNotePath.line(to: NSPoint(x: centerX - noteSize * 0.2, y: centerY + noteSize * 0.1))
+        musicNotePath.line(to: NSPoint(x: centerX + noteSize * 0.2, y: centerY + noteSize * 0.1))
+        musicNotePath.line(to: NSPoint(x: centerX + noteSize * 0.2, y: centerY - noteSize * 0.3))
+        musicNotePath.line(to: NSPoint(x: centerX + noteSize * 0.4, y: centerY - noteSize * 0.3))
+        musicNotePath.line(to: NSPoint(x: centerX + noteSize * 0.4, y: centerY + noteSize * 0.3))
+        musicNotePath.close()
+        musicNotePath.fill()
+        
+        image.unlockFocus()
+        return image
     }
     
     private func setupUI(in containerView: NSView) {
