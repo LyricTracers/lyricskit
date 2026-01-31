@@ -82,6 +82,81 @@ class LyricsSearchPage extends HookConsumerWidget
     implements TrayListener, WindowListener {
   const LyricsSearchPage({super.key});
 
+  Future<void> _loadLyrics(
+    String title,
+    String artist,
+    LyricsSearchRequest request,
+    WidgetRef ref,
+    ValueNotifier<AsyncValue<List<Lyrics>>> lyricsAsync,
+    ValueNotifier<int> selectedIndex,
+    ValueNotifier<Lyrics?> syncedLyrics,
+    ValueNotifier<String?> defaultCacheKey,
+  ) async {
+    final prefsManager = LyricsPreferencesManager();
+    final savedCacheKey = await prefsManager.getCacheKey(title, artist);
+    defaultCacheKey.value = savedCacheKey;
+
+    final allCachedLyrics = <Lyrics>[];
+
+    if (savedCacheKey != null) {
+      final cachedData = await CacheManager.instance.cache.get(
+        savedCacheKey,
+        group: request.searchTerm.toString(),
+      );
+      if (cachedData != null) {
+        try {
+          final groupData = await CacheManager.instance.cache
+              .getGroupDataByCacheKey(savedCacheKey);
+          for (final entry in groupData.entries) {
+            try {
+              final l = Lyrics.fromJson(entry.value);
+              allCachedLyrics.add(l);
+            } catch (e) {}
+          }
+        } catch (e) {
+          await prefsManager.deleteCacheKey(title, artist);
+          defaultCacheKey.value = null;
+        }
+      }
+    }
+    try {
+      final lyrics = await ref.read(combinedSearchProvider(request).future);
+
+      final mergedLyrics = <Lyrics>[...lyrics];
+      final cacheKeys = mergedLyrics.map((l) => l.cacheKey).toSet();
+      for (final cachedLyric in allCachedLyrics) {
+        if (!cacheKeys.contains(cachedLyric.cacheKey)) {
+          mergedLyrics.add(cachedLyric);
+        }
+      }
+
+      final sortedLyrics = LyricsSorter.sortByMatchScore(mergedLyrics, request);
+      lyricsAsync.value = AsyncData(sortedLyrics);
+      if (sortedLyrics.isNotEmpty) {
+        var savedIndex = 0;
+        if (savedCacheKey != null) {
+          for (var i = 0; i < sortedLyrics.length; i++) {
+            if (sortedLyrics[i].cacheKey == savedCacheKey) {
+              savedIndex = i;
+              break;
+            }
+          }
+        }
+        selectedIndex.value = savedIndex;
+        syncedLyrics.value = sortedLyrics[savedIndex];
+
+        if (savedCacheKey == null && sortedLyrics[0].cacheKey.isNotEmpty) {
+          prefsManager.saveCacheKey(title, artist, sortedLyrics[0].cacheKey);
+          defaultCacheKey.value = sortedLyrics[0].cacheKey;
+        }
+      } else {
+        lyricsAsync.value = const AsyncData([]);
+      }
+    } catch (e, stack) {
+      lyricsAsync.value = AsyncError(e, stack);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final titleController = useTextEditingController();
@@ -97,79 +172,6 @@ class LyricsSearchPage extends HookConsumerWidget
     final trayTitle = useState<String>('LyricsKit');
     final currentLineIndex = useState<int?>(null);
     final defaultCacheKey = useState<String?>(null);
-
-    Future<void> _loadLyrics(
-      String title,
-      String artist,
-      LyricsSearchRequest request,
-    ) async {
-      final prefsManager = LyricsPreferencesManager();
-      final savedCacheKey = await prefsManager.getCacheKey(title, artist);
-      defaultCacheKey.value = savedCacheKey;
-
-      final allCachedLyrics = <Lyrics>[];
-
-      if (savedCacheKey != null) {
-        final cachedData = await CacheManager.instance.cache.get(
-          savedCacheKey,
-          group: request.searchTerm.toString(),
-        );
-        if (cachedData != null) {
-          try {
-            final groupData = await CacheManager.instance.cache
-                .getGroupDataByCacheKey(savedCacheKey);
-            for (final entry in groupData.entries) {
-              try {
-                final l = Lyrics.fromJson(entry.value);
-                allCachedLyrics.add(l);
-              } catch (e) {}
-            }
-          } catch (e) {
-            await prefsManager.deleteCacheKey(title, artist);
-            defaultCacheKey.value = null;
-          }
-        }
-      }
-      try {
-        final lyrics = await ref.read(combinedSearchProvider(request).future);
-
-        final mergedLyrics = <Lyrics>[...lyrics];
-        final cacheKeys = mergedLyrics.map((l) => l.cacheKey).toSet();
-        for (final cachedLyric in allCachedLyrics) {
-          if (!cacheKeys.contains(cachedLyric.cacheKey)) {
-            mergedLyrics.add(cachedLyric);
-          }
-        }
-
-        final sortedLyrics = LyricsSorter.sortByMatchScore(
-          mergedLyrics,
-          request,
-        );
-        lyricsAsync.value = AsyncData(sortedLyrics);
-        if (sortedLyrics.isNotEmpty) {
-          var savedIndex = 0;
-          if (savedCacheKey != null) {
-            for (var i = 0; i < sortedLyrics.length; i++) {
-              if (sortedLyrics[i].cacheKey == savedCacheKey) {
-                savedIndex = i;
-                break;
-              }
-            }
-          }
-          selectedIndex.value = savedIndex;
-          syncedLyrics.value = sortedLyrics[savedIndex];
-
-          if (savedCacheKey == null && sortedLyrics[0].cacheKey.isNotEmpty) {
-            prefsManager.saveCacheKey(title, artist, sortedLyrics[0].cacheKey);
-            defaultCacheKey.value = sortedLyrics[0].cacheKey;
-          }
-        } else {
-          lyricsAsync.value = const AsyncData([]);
-        }
-      } catch (e, stack) {
-        lyricsAsync.value = AsyncError(e, stack);
-      }
-    }
 
     useEffect(() {
       final musicInfo = systemMusicAsync.data;
@@ -191,7 +193,16 @@ class LyricsSearchPage extends HookConsumerWidget
             );
             lyricsAsync.value = const AsyncLoading();
 
-            _loadLyrics(title, artist, request).catchError((error, stack) {
+            _loadLyrics(
+              title,
+              artist,
+              request,
+              ref,
+              lyricsAsync,
+              selectedIndex,
+              syncedLyrics,
+              defaultCacheKey,
+            ).catchError((error, stack) {
               lyricsAsync.value = AsyncError(error, stack);
             });
           }
@@ -217,7 +228,11 @@ class LyricsSearchPage extends HookConsumerWidget
         }
       } else {
         currentLineIndex.value = null;
-        trayTitle.value = musicInfo != null ? musicInfo.title : 'LyricsKit';
+        trayTitle.value = musicInfo != null
+            ? musicInfo.title
+            : titleController.text.trim().isNotEmpty
+            ? titleController.text.trim()
+            : 'LyricsKit';
       }
 
       return null;
@@ -266,7 +281,16 @@ class LyricsSearchPage extends HookConsumerWidget
       selectedIndex.value = 0;
       defaultCacheKey.value = null;
 
-      await _loadLyrics(title, artist, request);
+      await _loadLyrics(
+        title,
+        artist,
+        request,
+        ref,
+        lyricsAsync,
+        selectedIndex,
+        syncedLyrics,
+        defaultCacheKey,
+      );
     }, [titleController, artistController, ref]);
 
     return Scaffold(
