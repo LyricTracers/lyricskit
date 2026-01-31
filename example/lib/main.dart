@@ -239,6 +239,23 @@ class LyricsSearchPage extends HookConsumerWidget
     }, [systemMusicAsync.data, syncedLyrics.value]);
 
     useEffect(() {
+      final musicInfo = systemMusicAsync.data;
+      if (musicInfo != null) {
+        trayManager.updateMusicPlayerInfo(musicInfo.title, musicInfo.artist);
+        trayManager.updateMusicPlayerProgress(
+          musicInfo.elapsedTime,
+          musicInfo.duration,
+        );
+        trayManager.updateMusicPlayerPlayState(musicInfo.isPlaying);
+        if (musicInfo.artworkUrl != null && musicInfo.artworkUrl!.isNotEmpty) {
+          final base64Data = musicInfo.artworkUrl!.split(',')[1];
+          trayManager.updateMusicPlayerArtwork(base64Data);
+        }
+      }
+      return null;
+    }, [systemMusicAsync.data]);
+
+    useEffect(() {
       void updateTrayTitle(String title) {
         final trimmedTitle = title.trim();
         if (trimmedTitle.isEmpty) {
@@ -397,6 +414,7 @@ class LyricsSearchPage extends HookConsumerWidget
     final trayFontSize = trayFontSizeAsync.value ?? 14.0;
     await trayManager.setFontSize(trayFontSize);
     await trayManager.setMarqueeLabel('LyricsKit');
+    await trayManager.setMusicPlayerPopover();
 
     await _updateMenu();
   }
@@ -409,7 +427,7 @@ class LyricsSearchPage extends HookConsumerWidget
 
   @override
   void onTrayIconMouseDown() {
-    trayManager.popUpContextMenu();
+    trayManager.popUpMusicPlayerPopover();
   }
 
   @override
@@ -423,6 +441,24 @@ class LyricsSearchPage extends HookConsumerWidget
 
   @override
   void onTrayMenuItemClick(MenuItem menuItem) {}
+
+  @override
+  void onMusicPlayerPlayPause() {
+    SystemMusicMonitor.playPause();
+  }
+
+  @override
+  void onMusicPlayerPrevious() {
+    SystemMusicMonitor.skipToPrevious();
+  }
+
+  @override
+  void onMusicPlayerNext() {
+    SystemMusicMonitor.skipToNext();
+  }
+
+  @override
+  void onMusicPlayerSeek(double position) {}
 
   @override
   void onWindowClose() {
