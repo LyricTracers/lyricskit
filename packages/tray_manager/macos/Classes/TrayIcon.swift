@@ -421,6 +421,10 @@ public class TrayIcon: NSView, NSPopoverDelegate, NSMenuDelegate {
         popover?.behavior = .transient
         popover?.animates = true
         popover?.delegate = self
+        
+        if #available(macOS 14.0, *) {
+            popover?.hasFullSizeContent = true
+        }
     }
     
     public func popoverDidClose(_ notification: Notification) {
@@ -453,7 +457,7 @@ public class TrayIcon: NSView, NSPopoverDelegate, NSMenuDelegate {
                 onPopoverClose?()
             } else {
                 // statusItem?.button?.highlight(true)
-                popover.contentSize = NSSize(width: 360, height: 140)
+                popover.contentSize = NSSize(width: 360, height: 170)
                 popover.show(relativeTo: bounds, of: self, preferredEdge: .minY)
                 isPopoverShown = true
                 onPopoverShow?()

@@ -37,11 +37,9 @@ public class PopoverContentViewController: NSViewController {
     }
     
     public override func loadView() {
-        let containerView = NSView()
-        containerView.wantsLayer = true
-        containerView.layer?.cornerRadius = 12
-        containerView.layer?.masksToBounds = true
-        containerView.translatesAutoresizingMaskIntoConstraints = false
+        let mainView = NSView()
+        mainView.wantsLayer = true
+        mainView.translatesAutoresizingMaskIntoConstraints = false
         
         backgroundImageView = NSImageView()
         backgroundImageView.imageScaling = .scaleAxesIndependently
@@ -51,7 +49,7 @@ public class PopoverContentViewController: NSViewController {
         backgroundImageView.setContentHuggingPriority(.defaultLow, for: .vertical)
         backgroundImageView.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         backgroundImageView.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
-        containerView.addSubview(backgroundImageView)
+        mainView.addSubview(backgroundImageView)
         
         visualEffectView = NSVisualEffectView()
         visualEffectView.material = .popover
@@ -59,12 +57,19 @@ public class PopoverContentViewController: NSViewController {
         visualEffectView.state = .active
         visualEffectView.alphaValue = 0.3
         visualEffectView.translatesAutoresizingMaskIntoConstraints = false
-        containerView.addSubview(visualEffectView)
+        mainView.addSubview(visualEffectView)
         
-        view = containerView
+        let containerView = NSView()
+        containerView.wantsLayer = true
+        containerView.layer?.cornerRadius = 12
+        containerView.layer?.masksToBounds = true
+        containerView.translatesAutoresizingMaskIntoConstraints = false
+        mainView.addSubview(containerView)
+        
+        view = mainView
         
         setupUI(in: containerView)
-        setupConstraints(in: containerView)
+        setupConstraints(in: mainView, containerView: containerView)
         setDefaultArtwork()
     }
     
@@ -236,19 +241,20 @@ public class PopoverContentViewController: NSViewController {
         return button
     }
     
-    private func setupConstraints(in containerView: NSView) {
+    private func setupConstraints(in mainView: NSView, containerView: NSView) {
         NSLayoutConstraint.activate([
-            backgroundImageView.leadingAnchor.constraint(equalTo: containerView.leadingAnchor),
-            backgroundImageView.trailingAnchor.constraint(equalTo: containerView.trailingAnchor),
-            backgroundImageView.topAnchor.constraint(equalTo: containerView.topAnchor),
-            backgroundImageView.bottomAnchor.constraint(equalTo: containerView.bottomAnchor),
+            backgroundImageView.leadingAnchor.constraint(equalTo: mainView.leadingAnchor),
+            backgroundImageView.trailingAnchor.constraint(equalTo: mainView.trailingAnchor),
+            backgroundImageView.topAnchor.constraint(equalTo: mainView.topAnchor),
+            backgroundImageView.bottomAnchor.constraint(equalTo: mainView.bottomAnchor),
             
-            visualEffectView.leadingAnchor.constraint(equalTo: containerView.leadingAnchor),
-            visualEffectView.trailingAnchor.constraint(equalTo: containerView.trailingAnchor),
-            visualEffectView.topAnchor.constraint(equalTo: containerView.topAnchor),
-            visualEffectView.bottomAnchor.constraint(equalTo: containerView.bottomAnchor),
+            visualEffectView.leadingAnchor.constraint(equalTo: mainView.leadingAnchor),
+            visualEffectView.trailingAnchor.constraint(equalTo: mainView.trailingAnchor),
+            visualEffectView.topAnchor.constraint(equalTo: mainView.topAnchor),
+            visualEffectView.bottomAnchor.constraint(equalTo: mainView.bottomAnchor),
             
             containerView.widthAnchor.constraint(equalToConstant: 360),
+            containerView.heightAnchor.constraint(equalToConstant: 170),
             
             artworkImageView.leadingAnchor.constraint(equalTo: containerView.leadingAnchor, constant: 14),
             artworkImageView.centerYAnchor.constraint(equalTo: containerView.centerYAnchor),
@@ -277,11 +283,16 @@ public class PopoverContentViewController: NSViewController {
             currentTimeLabel.topAnchor.constraint(equalTo: progressSlider.bottomAnchor, constant: 6),
             currentTimeLabel.widthAnchor.constraint(equalToConstant: 40),
             
-            totalTimeLabel.trailingAnchor.constraint(equalTo: progressSlider.trailingAnchor, constant: -18),
+            totalTimeLabel.trailingAnchor.constraint(equalTo: progressSlider.trailingAnchor),
             totalTimeLabel.topAnchor.constraint(equalTo: progressSlider.bottomAnchor, constant: 6),
             totalTimeLabel.widthAnchor.constraint(equalToConstant: 40),
             
             containerView.bottomAnchor.constraint(equalTo: totalTimeLabel.bottomAnchor, constant: 14)
+        ])
+        
+        NSLayoutConstraint.activate([
+            containerView.centerXAnchor.constraint(equalTo: mainView.centerXAnchor),
+            containerView.centerYAnchor.constraint(equalTo: mainView.centerYAnchor)
         ])
     }
     
