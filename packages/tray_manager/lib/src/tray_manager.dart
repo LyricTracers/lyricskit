@@ -10,6 +10,7 @@ import 'package:path/path.dart' as path;
 import 'package:shortid/shortid.dart';
 import 'package:tray_manager/src/helpers/sandbox.dart';
 import 'package:tray_manager/src/tray_listener.dart';
+import 'package:tray_manager/src/music_player_listener.dart';
 
 const kEventOnTrayIconMouseDown = 'onTrayIconMouseDown';
 const kEventOnTrayIconMouseUp = 'onTrayIconMouseUp';
@@ -20,6 +21,9 @@ const kEventOnMusicPlayerPlayPause = 'onMusicPlayerPlayPause';
 const kEventOnMusicPlayerPrevious = 'onMusicPlayerPrevious';
 const kEventOnMusicPlayerNext = 'onMusicPlayerNext';
 const kEventOnMusicPlayerSeek = 'onMusicPlayerSeek';
+const kEventOnMusicPlayerFullscreen = 'onMusicPlayerFullscreen';
+const kEventOnMusicPlayerSettings = 'onMusicPlayerSettings';
+const kEventOnMusicPlayerQuit = 'onMusicPlayerQuit';
 
 enum TrayIconPosition { left, right }
 
@@ -43,49 +47,68 @@ class TrayManager {
   Menu? _menu;
 
   Future<void> _methodCallHandler(MethodCall call) async {
-    for (final TrayListener listener in _listeners) {
-      switch (call.method) {
-        case kEventOnTrayIconMouseDown:
-          listener.onTrayIconMouseDown();
-          break;
-        case kEventOnTrayIconMouseUp:
-          listener.onTrayIconMouseUp();
-          break;
-        case kEventOnTrayIconRightMouseDown:
-          listener.onTrayIconRightMouseDown();
-          break;
-        case kEventOnTrayIconRightMouseUp:
-          listener.onTrayIconRightMouseUp();
-          break;
-        case kEventOnTrayMenuItemClick:
-          int id = call.arguments['id'];
-          MenuItem? menuItem = _menu?.getMenuItemById(id);
-          if (menuItem != null) {
-            bool? oldChecked = menuItem.checked;
-            if (menuItem.onClick != null) {
-              menuItem.onClick?.call(menuItem);
-            }
-            listener.onTrayMenuItemClick(menuItem);
+    final isMusicPlayerEvent = call.method.startsWith('onMusicPlayer');
 
-            bool? newChecked = menuItem.checked;
-            if (oldChecked != newChecked) {
-              await setContextMenu(_menu!);
+    if (isMusicPlayerEvent) {
+      for (final MusicPlayerListener listener
+          in _listeners.whereType<MusicPlayerListener>()) {
+        switch (call.method) {
+          case kEventOnMusicPlayerPlayPause:
+            listener.onMusicPlayerPlayPause();
+            break;
+          case kEventOnMusicPlayerPrevious:
+            listener.onMusicPlayerPrevious();
+            break;
+          case kEventOnMusicPlayerNext:
+            listener.onMusicPlayerNext();
+            break;
+          case kEventOnMusicPlayerSeek:
+            double position = call.arguments['position'];
+            listener.onMusicPlayerSeek(position);
+            break;
+          case kEventOnMusicPlayerFullscreen:
+            listener.onMusicPlayerFullscreen();
+            break;
+          case kEventOnMusicPlayerSettings:
+            listener.onMusicPlayerSettings();
+            break;
+          case kEventOnMusicPlayerQuit:
+            listener.onMusicPlayerQuit();
+            break;
+        }
+      }
+    } else {
+      for (final TrayListener listener in _listeners) {
+        switch (call.method) {
+          case kEventOnTrayIconMouseDown:
+            listener.onTrayIconMouseDown();
+            break;
+          case kEventOnTrayIconMouseUp:
+            listener.onTrayIconMouseUp();
+            break;
+          case kEventOnTrayIconRightMouseDown:
+            listener.onTrayIconRightMouseDown();
+            break;
+          case kEventOnTrayIconRightMouseUp:
+            listener.onTrayIconRightMouseUp();
+            break;
+          case kEventOnTrayMenuItemClick:
+            int id = call.arguments['id'];
+            MenuItem? menuItem = _menu?.getMenuItemById(id);
+            if (menuItem != null) {
+              bool? oldChecked = menuItem.checked;
+              if (menuItem.onClick != null) {
+                menuItem.onClick?.call(menuItem);
+              }
+              listener.onTrayMenuItemClick(menuItem);
+
+              bool? newChecked = menuItem.checked;
+              if (oldChecked != newChecked) {
+                await setContextMenu(_menu!);
+              }
             }
-          }
-          break;
-        case kEventOnMusicPlayerPlayPause:
-          listener.onMusicPlayerPlayPause();
-          break;
-        case kEventOnMusicPlayerPrevious:
-          listener.onMusicPlayerPrevious();
-          break;
-        case kEventOnMusicPlayerNext:
-          listener.onMusicPlayerNext();
-          break;
-        case kEventOnMusicPlayerSeek:
-          double position = call.arguments['position'];
-          listener.onMusicPlayerSeek(position);
-          break;
+            break;
+        }
       }
     }
   }

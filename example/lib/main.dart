@@ -20,7 +20,7 @@ void main() async {
     size: Size(1024, 800),
     center: true,
     backgroundColor: Colors.transparent,
-    skipTaskbar: false,
+    skipTaskbar: true,
     titleBarStyle: TitleBarStyle.hidden,
     windowButtonVisibility: true,
   );
@@ -79,8 +79,10 @@ class MyApp extends StatelessWidget {
 }
 
 class LyricsSearchPage extends HookConsumerWidget
-    implements TrayListener, WindowListener {
-  const LyricsSearchPage({super.key});
+    implements WindowListener, MusicPlayerListener {
+  LyricsSearchPage({super.key});
+
+  WidgetRef? _ref;
 
   Future<void> _loadLyrics(
     String title,
@@ -172,6 +174,13 @@ class LyricsSearchPage extends HookConsumerWidget
     final trayTitle = useState<String>('LyricsKit');
     final currentLineIndex = useState<int?>(null);
     final defaultCacheKey = useState<String?>(null);
+
+    useEffect(() {
+      _ref = ref;
+      return () {
+        _ref = null;
+      };
+    }, []);
 
     useEffect(() {
       final musicInfo = systemMusicAsync.data;
@@ -353,59 +362,6 @@ class LyricsSearchPage extends HookConsumerWidget
     );
   }
 
-  Menu _buildMenu(String hideTaskBarLabel) {
-    return Menu(
-      items: [
-        MenuItem(
-          key: 'show_window',
-          label: '显示窗口',
-          onClick: (menuItem) {
-            windowManager.show();
-            windowManager.focus();
-          },
-        ),
-        MenuItem(
-          key: 'hide_taskbar',
-          label: hideTaskBarLabel,
-          onClick: (menuItem) async {
-            if (await windowManager.isSkipTaskbar()) {
-              windowManager.setSkipTaskbar(false);
-              hideTaskBarLabel = '隐藏任务栏';
-            } else {
-              windowManager.setSkipTaskbar(true);
-              hideTaskBarLabel = '显示任务栏';
-            }
-            await _updateMenu();
-          },
-        ),
-        MenuItem(
-          key: 'minimize_window',
-          label: '最小化窗口',
-          onClick: (menuItem) {
-            windowManager.minimize();
-          },
-        ),
-        MenuItem.separator(),
-        MenuItem(
-          key: 'quit',
-          label: '退出',
-          onClick: (menuItem) {
-            windowManager.destroy();
-          },
-        ),
-        MenuItem.separator(),
-        MenuItem(
-          key: 'clear_cache',
-          label: '清除缓存',
-          onClick: (menuItem) async {
-            await CacheManager.instance.cache.clear();
-            await LyricsPreferencesManager().clearAll();
-          },
-        ),
-      ],
-    );
-  }
-
   Future<void> _initTray(WidgetRef ref) async {
     trayManager.addListener(this);
 
@@ -415,14 +371,6 @@ class LyricsSearchPage extends HookConsumerWidget
     await trayManager.setFontSize(trayFontSize);
     await trayManager.setMarqueeLabel('LyricsKit');
     await trayManager.setMusicPlayerPopover();
-
-    await _updateMenu();
-  }
-
-  Future<void> _updateMenu() async {
-    final isSkipTaskbar = await windowManager.isSkipTaskbar();
-    final menu = _buildMenu(isSkipTaskbar ? '显示任务栏' : '隐藏任务栏');
-    await trayManager.setContextMenu(menu);
   }
 
   @override
@@ -459,6 +407,22 @@ class LyricsSearchPage extends HookConsumerWidget
 
   @override
   void onMusicPlayerSeek(double position) {}
+
+  @override
+  void onMusicPlayerFullscreen() {
+    windowManager.show();
+    windowManager.focus();
+  }
+
+  @override
+  void onMusicPlayerQuit() {
+    windowManager.destroy();
+  }
+
+  @override
+  void onMusicPlayerSettings() {
+    // _ref?.context.pushReplacement('/settings');
+  }
 
   @override
   void onWindowClose() {

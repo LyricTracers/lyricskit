@@ -22,11 +22,19 @@ public class PopoverContentViewController: NSViewController {
     private var backgroundImageView: NSImageView!
     private var backgroundGradientLayer: CAGradientLayer?
     private var controlStackView: NSStackView!
+    private var separatorLine: NSBox!
+    private var actionButtonsStackView: NSStackView!
+    private var fullscreenButton: NSButton!
+    private var settingsButton: NSButton!
+    private var quitButton: NSButton!
     
     private var onPlayPause: (() -> Void)?
     private var onPrevious: (() -> Void)?
     private var onNext: (() -> Void)?
     private var onSeek: ((Double) -> Void)?
+    private var onFullscreen: (() -> Void)?
+    private var onSettings: (() -> Void)?
+    private var onQuit: (() -> Void)?
     
     public override init(nibName nibNameOrNil: NSNib.Name?, bundle nibBundleOrNil: Bundle?) {
         super.init(nibName: nibNameOrNil, bundle: nibBundleOrNil)
@@ -79,7 +87,7 @@ public class PopoverContentViewController: NSViewController {
     }
     
     private func createDefaultArtwork() -> NSImage {
-        let size = NSSize(width: 80, height: 80)
+        let size = NSSize(width: 90, height: 90)
         let image = NSImage(size: size)
         image.lockFocus()
         
@@ -206,6 +214,88 @@ public class PopoverContentViewController: NSViewController {
         totalTimeLabel.backgroundColor = .clear
         totalTimeLabel.translatesAutoresizingMaskIntoConstraints = false
         containerView.addSubview(totalTimeLabel)
+        
+        separatorLine = NSBox()
+        separatorLine.boxType = .separator
+        separatorLine.translatesAutoresizingMaskIntoConstraints = false
+        containerView.addSubview(separatorLine)
+        
+        actionButtonsStackView = NSStackView()
+        actionButtonsStackView.orientation = .horizontal
+        actionButtonsStackView.spacing = 40
+        actionButtonsStackView.alignment = .centerY
+        actionButtonsStackView.distribution = .equalSpacing
+        actionButtonsStackView.translatesAutoresizingMaskIntoConstraints = false
+        containerView.addSubview(actionButtonsStackView)
+        
+        fullscreenButton = NSButton()
+        if #available(macOS 11.0, *) {
+            if let image = NSImage(systemSymbolName: "arrow.up.left.and.arrow.down.right", accessibilityDescription: "Fullscreen") {
+                image.isTemplate = true
+                fullscreenButton.image = image
+                fullscreenButton.imageScaling = .scaleNone
+            }
+        } else {
+            fullscreenButton.title = "⛶"
+        }
+        fullscreenButton.bezelStyle = .shadowlessSquare
+        fullscreenButton.isBordered = false
+        fullscreenButton.wantsLayer = true
+        fullscreenButton.layer?.cornerRadius = 8
+        fullscreenButton.layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.8).cgColor
+        fullscreenButton.refusesFirstResponder = true
+        fullscreenButton.target = self
+        fullscreenButton.action = #selector(fullscreenButtonClicked)
+        fullscreenButton.translatesAutoresizingMaskIntoConstraints = false
+        fullscreenButton.widthAnchor.constraint(equalToConstant: 80).isActive = true
+        fullscreenButton.heightAnchor.constraint(equalToConstant: 40).isActive = true
+        actionButtonsStackView.addArrangedSubview(fullscreenButton)
+        
+        settingsButton = NSButton()
+        if #available(macOS 11.0, *) {
+            if let image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: "Settings") {
+                image.isTemplate = true
+                settingsButton.image = image
+                settingsButton.imageScaling = .scaleNone
+            }
+        } else {
+            settingsButton.title = "⚙"
+        }
+        settingsButton.bezelStyle = .shadowlessSquare
+        settingsButton.isBordered = false
+        settingsButton.wantsLayer = true
+        settingsButton.layer?.cornerRadius = 8
+        settingsButton.layer?.backgroundColor = NSColor.systemGray.withAlphaComponent(0.8).cgColor
+        settingsButton.refusesFirstResponder = true
+        settingsButton.target = self
+        settingsButton.action = #selector(settingsButtonClicked)
+        settingsButton.translatesAutoresizingMaskIntoConstraints = false
+        settingsButton.widthAnchor.constraint(equalToConstant: 80).isActive = true
+        settingsButton.heightAnchor.constraint(equalToConstant: 40).isActive = true
+        actionButtonsStackView.addArrangedSubview(settingsButton)
+        
+        quitButton = NSButton()
+        if #available(macOS 11.0, *) {
+            if let image = NSImage(systemSymbolName: "power", accessibilityDescription: "Quit") {
+                image.isTemplate = true
+                quitButton.image = image
+                quitButton.imageScaling = .scaleNone
+            }
+        } else {
+            quitButton.title = "⏻"
+        }
+        quitButton.bezelStyle = .shadowlessSquare
+        quitButton.isBordered = false
+        quitButton.wantsLayer = true
+        quitButton.layer?.cornerRadius = 8
+        quitButton.layer?.backgroundColor = NSColor.systemRed.withAlphaComponent(0.8).cgColor
+        quitButton.refusesFirstResponder = true
+        quitButton.target = self
+        quitButton.action = #selector(quitButtonClicked)
+        quitButton.translatesAutoresizingMaskIntoConstraints = false
+        quitButton.widthAnchor.constraint(equalToConstant: 80).isActive = true
+        quitButton.heightAnchor.constraint(equalToConstant: 40).isActive = true
+        actionButtonsStackView.addArrangedSubview(quitButton)
     }
     
     @available(macOS 11.0, *)
@@ -254,12 +344,12 @@ public class PopoverContentViewController: NSViewController {
             visualEffectView.bottomAnchor.constraint(equalTo: mainView.bottomAnchor),
             
             containerView.widthAnchor.constraint(equalToConstant: 360),
-            containerView.heightAnchor.constraint(equalToConstant: 170),
+            containerView.heightAnchor.constraint(equalToConstant: 250),
             
             artworkImageView.leadingAnchor.constraint(equalTo: containerView.leadingAnchor, constant: 14),
-            artworkImageView.centerYAnchor.constraint(equalTo: containerView.centerYAnchor),
-            artworkImageView.widthAnchor.constraint(equalToConstant: 80),
-            artworkImageView.heightAnchor.constraint(equalToConstant: 80),
+            artworkImageView.topAnchor.constraint(equalTo: containerView.topAnchor, constant: 30),
+            artworkImageView.widthAnchor.constraint(equalToConstant: 90),
+            artworkImageView.heightAnchor.constraint(equalToConstant: 90),
             
             titleLabel.leadingAnchor.constraint(equalTo: artworkImageView.trailingAnchor, constant: 14),
             titleLabel.topAnchor.constraint(equalTo: containerView.topAnchor, constant: 14),
@@ -287,7 +377,15 @@ public class PopoverContentViewController: NSViewController {
             totalTimeLabel.topAnchor.constraint(equalTo: progressSlider.bottomAnchor, constant: 6),
             totalTimeLabel.widthAnchor.constraint(equalToConstant: 40),
             
-            containerView.bottomAnchor.constraint(equalTo: totalTimeLabel.bottomAnchor, constant: 14)
+            separatorLine.leadingAnchor.constraint(equalTo: containerView.leadingAnchor, constant: 14),
+            separatorLine.trailingAnchor.constraint(equalTo: containerView.trailingAnchor, constant: -14),
+            separatorLine.topAnchor.constraint(equalTo: totalTimeLabel.bottomAnchor, constant: 14),
+            separatorLine.heightAnchor.constraint(equalToConstant: 1),
+            
+            actionButtonsStackView.centerXAnchor.constraint(equalTo: containerView.centerXAnchor),
+            actionButtonsStackView.topAnchor.constraint(equalTo: separatorLine.bottomAnchor, constant: 12),
+            
+            containerView.bottomAnchor.constraint(equalTo: actionButtonsStackView.bottomAnchor, constant: 14)
         ])
         
         NSLayoutConstraint.activate([
@@ -306,6 +404,18 @@ public class PopoverContentViewController: NSViewController {
     
     @objc private func nextButtonClicked() {
         onNext?()
+    }
+    
+    @objc private func fullscreenButtonClicked() {
+        onFullscreen?()
+    }
+    
+    @objc private func settingsButtonClicked() {
+        onSettings?()
+    }
+    
+    @objc private func quitButtonClicked() {
+        onQuit?()
     }
     
     @objc private func progressSliderChanged() {
@@ -460,5 +570,17 @@ public class PopoverContentViewController: NSViewController {
     
     public func setOnSeek(_ callback: @escaping (Double) -> Void) {
         onSeek = callback
+    }
+    
+    public func setOnFullscreen(_ callback: @escaping () -> Void) {
+        onFullscreen = callback
+    }
+    
+    public func setOnSettings(_ callback: @escaping () -> Void) {
+        onSettings = callback
+    }
+    
+    public func setOnQuit(_ callback: @escaping () -> Void) {
+        onQuit = callback
     }
 }
