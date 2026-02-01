@@ -7,6 +7,7 @@ import 'package:system_music_monitor/system_music_monitor.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'sync_enabled_provider.dart';
 import 'settings_page.dart';
 import 'tray_font_provider.dart';
@@ -14,6 +15,7 @@ import 'lyrics_preferences_manager.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   await windowManager.ensureInitialized();
   final windowOptions = const WindowOptions(
     minimumSize: Size(800, 800),
@@ -54,6 +56,10 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      FlutterNativeSplash.remove();
+    });
+
     final router = GoRouter(
       routes: [
         GoRoute(path: '/', builder: (context, state) => LyricsSearchPage()),

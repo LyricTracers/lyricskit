@@ -1,4 +1,6 @@
 PODS:
+  - flutter_native_splash (2.4.7):
+    - FlutterMacOS
   - FlutterMacOS (1.0.0)
   - rhttp (0.0.1):
     - FlutterMacOS
@@ -18,6 +20,7 @@ PODS:
     - FlutterMacOS
 
 DEPENDENCIES:
+  - flutter_native_splash (from `Flutter/ephemeral/.symlinks/plugins/flutter_native_splash/macos`)
   - FlutterMacOS (from `Flutter/ephemeral`)
   - rhttp (from `Flutter/ephemeral/.symlinks/plugins/rhttp/macos`)
   - screen_retriever_macos (from `Flutter/ephemeral/.symlinks/plugins/screen_retriever_macos/macos`)
@@ -28,6 +31,8 @@ DEPENDENCIES:
   - window_manager (from `Flutter/ephemeral/.symlinks/plugins/window_manager/macos`)
 
 EXTERNAL SOURCES:
+  flutter_native_splash:
+    :path: Flutter/ephemeral/.symlinks/plugins/flutter_native_splash/macos
   FlutterMacOS:
     :path: Flutter/ephemeral
   rhttp:
@@ -46,6 +51,7 @@ EXTERNAL SOURCES:
     :path: Flutter/ephemeral/.symlinks/plugins/window_manager/macos
 
 SPEC CHECKSUMS:
+  flutter_native_splash: 9f095b07b279b8a0c3604af4d71d9c88f95f8761
   FlutterMacOS: d0db08ddef1a9af05a5ec4b724367152bb0500b1
   rhttp: 08d791d6373089de796318f4cfb172cbcf34e78b
   screen_retriever_macos: 452e51764a9e1cdb74b3c541238795849f21557f
