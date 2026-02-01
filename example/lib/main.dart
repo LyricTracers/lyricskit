@@ -14,20 +14,7 @@ import 'lyrics_preferences_manager.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Rhttp.init();
   await windowManager.ensureInitialized();
-  await CacheManager.instance.init();
-
-  final httpClient = HttpClientWrapper(
-    retryInterceptor: RetryInterceptor(
-      maxRetries: 3,
-      delay: (attempt) => Duration(milliseconds: 500 * (attempt + 1)),
-      beforeRetry: (attempt, request, response, exception) async {
-        return request;
-      },
-    ),
-  );
-
   final windowOptions = const WindowOptions(
     minimumSize: Size(800, 800),
     size: Size(1024, 800),
@@ -41,6 +28,19 @@ void main() async {
   await windowManager.waitUntilReadyToShow(windowOptions, () async {
     await windowManager.setPreventClose(true);
   });
+
+  await CacheManager.instance.init();
+  await Rhttp.init();
+
+  final httpClient = HttpClientWrapper(
+    retryInterceptor: RetryInterceptor(
+      maxRetries: 3,
+      delay: (attempt) => Duration(milliseconds: 500 * (attempt + 1)),
+      beforeRetry: (attempt, request, response, exception) async {
+        return request;
+      },
+    ),
+  );
 
   runApp(
     ProviderScope(

@@ -456,7 +456,7 @@ public class TrayIcon: NSView, NSPopoverDelegate, NSMenuDelegate {
                 isPopoverShown = false
                 onPopoverClose?()
             } else {
-                // statusItem?.button?.highlight(true)
+                statusItem?.menu = nil
                 popover.contentSize = NSSize(width: 360, height: 170)
                 popover.show(relativeTo: bounds, of: self, preferredEdge: .minY)
                 isPopoverShown = true
