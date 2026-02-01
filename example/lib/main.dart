@@ -700,7 +700,6 @@ class _LyricsListView extends StatelessWidget {
           child: _LyricsView(
             lyrics: lyrics[selectedIndex.value],
             showInlineTimeTag: showInlineTimeTag,
-            currentLineIndex: currentLineIndex,
           ),
         ),
       ],
@@ -817,19 +816,28 @@ class _SongList extends StatelessWidget {
   }
 }
 
-class _LyricsView extends StatelessWidget {
+class _LyricsView extends HookWidget {
   final Lyrics lyrics;
   final ValueNotifier<bool> showInlineTimeTag;
-  final ValueNotifier<int?> currentLineIndex;
 
-  const _LyricsView({
-    required this.lyrics,
-    required this.showInlineTimeTag,
-    required this.currentLineIndex,
-  });
+  const _LyricsView({required this.lyrics, required this.showInlineTimeTag});
 
   @override
   Widget build(BuildContext context) {
+    final currentLineIndex = useState<int?>(null);
+    final systemMusicStream = SystemMusicMonitor.musicStream;
+    final systemMusicAsync = useStream(systemMusicStream);
+    final musicInfo = systemMusicAsync.data;
+
+    useEffect(() {
+      if (musicInfo != null) {
+        currentLineIndex.value = lyrics.lineIndexAt(musicInfo.elapsedTime);
+      } else {
+        currentLineIndex.value = null;
+      }
+      return null;
+    }, [musicInfo, lyrics]);
+
     final hasInlineTimeTag = lyrics.lines.any(
       (line) => line.attachments.timetag != null,
     );
@@ -929,8 +937,12 @@ class _LyricsContentListState extends State<_LyricsContentList> {
   @override
   void didUpdateWidget(_LyricsContentList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.currentLineIndex != null &&
-        widget.currentLineIndex != oldWidget.currentLineIndex) {
+    final lineIndexChanged =
+        widget.currentLineIndex != oldWidget.currentLineIndex;
+    final lyricsChanged = widget.lyrics.cacheKey != oldWidget.lyrics.cacheKey;
+
+    if ((widget.currentLineIndex != null && lineIndexChanged) ||
+        lyricsChanged) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _scrollToCurrentLine();
       });
