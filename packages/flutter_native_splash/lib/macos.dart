@@ -16,6 +16,10 @@ void _createMacOSSplash({
   required bool? windowButtonVisibility,
   required bool? skipTaskbar,
   required bool? center,
+  required String? animationType,
+  required String? animationColor,
+  required String? text,
+  required String? textColor,
 }) {
   _createMacOSBackground(
     colorString: color,
@@ -33,6 +37,12 @@ void _createMacOSSplash({
     windowButtonVisibility: windowButtonVisibility,
     skipTaskbar: skipTaskbar,
     center: center,
+    animationType: animationType,
+    animationColor: animationColor,
+    text: text,
+    textColor: textColor,
+    color: color,
+    darkColor: darkColor,
   );
 }
 
@@ -140,6 +150,12 @@ void _updateMacOSInfoPlist({
   required bool? windowButtonVisibility,
   required bool? skipTaskbar,
   required bool? center,
+  required String? animationType,
+  required String? animationColor,
+  required String? text,
+  required String? textColor,
+  required String? color,
+  required String? darkColor,
 }) {
   final file = File(_flavorHelper.macOSInfoPlistFile);
   if (!file.existsSync()) {
@@ -161,6 +177,12 @@ void _updateMacOSInfoPlist({
     windowButtonVisibility: windowButtonVisibility,
     skipTaskbar: skipTaskbar,
     center: center,
+    animationType: animationType,
+    animationColor: animationColor,
+    text: text,
+    textColor: textColor,
+    color: color,
+    darkColor: darkColor,
   );
 }
 
@@ -175,6 +197,12 @@ void _updateMacOSInfoPlistFile({
   required bool? windowButtonVisibility,
   required bool? skipTaskbar,
   required bool? center,
+  required String? animationType,
+  required String? animationColor,
+  required String? text,
+  required String? textColor,
+  required String? color,
+  required String? darkColor,
 }) {
   final file = File(plistFile);
   final xmlDocument = XmlDocument.parse(file.readAsStringSync());
@@ -454,6 +482,240 @@ void _updateMacOSInfoPlistFile({
           .firstWhere((element) => element.nodeType == XmlNodeType.ELEMENT);
       nSCenterWindowValue
           .replace(XmlElement(XmlName('string'))..innerText = '1');
+    }
+  }
+
+  if (animationType != null) {
+    elementFound = true;
+    final nSAnimationType = dict.children.whereType<XmlElement>().firstWhere(
+      (element) {
+        return element.innerText == 'NSAnimationType';
+      },
+      orElse: () {
+        final keyBuilder = XmlBuilder();
+        keyBuilder.element(
+          'key',
+          nest: () {
+            keyBuilder.text('NSAnimationType');
+          },
+        );
+        dict.children.add(keyBuilder.buildFragment());
+
+        final valueBuilder = XmlBuilder();
+        valueBuilder.element(
+          'string',
+          nest: () {
+            valueBuilder.text(animationType!);
+          },
+        );
+        dict.children.add(valueBuilder.buildFragment());
+
+        elementFound = false;
+        return XmlElement(XmlName(''));
+      },
+    );
+
+    if (elementFound) {
+      final index = dict.children.indexOf(nSAnimationType);
+      final nSAnimationTypeValue = dict.children[index + 1].following
+          .firstWhere((element) => element.nodeType == XmlNodeType.ELEMENT);
+      nSAnimationTypeValue
+          .replace(XmlElement(XmlName('string'))..innerText = animationType!);
+    }
+  }
+
+  if (animationColor != null) {
+    elementFound = true;
+    final nSAnimationColor = dict.children.whereType<XmlElement>().firstWhere(
+      (element) {
+        return element.innerText == 'NSAnimationColor';
+      },
+      orElse: () {
+        final keyBuilder = XmlBuilder();
+        keyBuilder.element(
+          'key',
+          nest: () {
+            keyBuilder.text('NSAnimationColor');
+          },
+        );
+        dict.children.add(keyBuilder.buildFragment());
+
+        final valueBuilder = XmlBuilder();
+        valueBuilder.element(
+          'string',
+          nest: () {
+            valueBuilder.text(animationColor!);
+          },
+        );
+        dict.children.add(valueBuilder.buildFragment());
+
+        elementFound = false;
+        return XmlElement(XmlName(''));
+      },
+    );
+
+    if (elementFound) {
+      final index = dict.children.indexOf(nSAnimationColor);
+      final nSAnimationColorValue = dict.children[index + 1].following
+          .firstWhere((element) => element.nodeType == XmlNodeType.ELEMENT);
+      nSAnimationColorValue
+          .replace(XmlElement(XmlName('string'))..innerText = animationColor!);
+    }
+  }
+
+  if (text != null) {
+    elementFound = true;
+    final nSText = dict.children.whereType<XmlElement>().firstWhere(
+      (element) {
+        return element.innerText == 'NSText';
+      },
+      orElse: () {
+        final keyBuilder = XmlBuilder();
+        keyBuilder.element(
+          'key',
+          nest: () {
+            keyBuilder.text('NSText');
+          },
+        );
+        dict.children.add(keyBuilder.buildFragment());
+
+        final valueBuilder = XmlBuilder();
+        valueBuilder.element(
+          'string',
+          nest: () {
+            valueBuilder.text(text!);
+          },
+        );
+        dict.children.add(valueBuilder.buildFragment());
+
+        elementFound = false;
+        return XmlElement(XmlName(''));
+      },
+    );
+
+    if (elementFound) {
+      final index = dict.children.indexOf(nSText);
+      final nSTextValue = dict.children[index + 1].following
+          .firstWhere((element) => element.nodeType == XmlNodeType.ELEMENT);
+      nSTextValue.replace(XmlElement(XmlName('string'))..innerText = text!);
+    }
+  }
+
+  if (textColor != null) {
+    elementFound = true;
+    final nSTextColor = dict.children.whereType<XmlElement>().firstWhere(
+      (element) {
+        return element.innerText == 'NSTextColor';
+      },
+      orElse: () {
+        final keyBuilder = XmlBuilder();
+        keyBuilder.element(
+          'key',
+          nest: () {
+            keyBuilder.text('NSTextColor');
+          },
+        );
+        dict.children.add(keyBuilder.buildFragment());
+
+        final valueBuilder = XmlBuilder();
+        valueBuilder.element(
+          'string',
+          nest: () {
+            valueBuilder.text(textColor!);
+          },
+        );
+        dict.children.add(valueBuilder.buildFragment());
+
+        elementFound = false;
+        return XmlElement(XmlName(''));
+      },
+    );
+
+    if (elementFound) {
+      final index = dict.children.indexOf(nSTextColor);
+      final nSTextColorValue = dict.children[index + 1].following
+          .firstWhere((element) => element.nodeType == XmlNodeType.ELEMENT);
+      nSTextColorValue
+          .replace(XmlElement(XmlName('string'))..innerText = textColor!);
+    }
+  }
+
+  if (color != null) {
+    elementFound = true;
+    final nSBackgroundColor = dict.children.whereType<XmlElement>().firstWhere(
+      (element) {
+        return element.innerText == 'NSBackgroundColor';
+      },
+      orElse: () {
+        final keyBuilder = XmlBuilder();
+        keyBuilder.element(
+          'key',
+          nest: () {
+            keyBuilder.text('NSBackgroundColor');
+          },
+        );
+        dict.children.add(keyBuilder.buildFragment());
+
+        final valueBuilder = XmlBuilder();
+        valueBuilder.element(
+          'string',
+          nest: () {
+            valueBuilder.text(color!);
+          },
+        );
+        dict.children.add(valueBuilder.buildFragment());
+
+        elementFound = false;
+        return XmlElement(XmlName(''));
+      },
+    );
+
+    if (elementFound) {
+      final index = dict.children.indexOf(nSBackgroundColor);
+      final nSBackgroundColorValue = dict.children[index + 1].following
+          .firstWhere((element) => element.nodeType == XmlNodeType.ELEMENT);
+      nSBackgroundColorValue
+          .replace(XmlElement(XmlName('string'))..innerText = color!);
+    }
+  }
+
+  if (darkColor != null) {
+    elementFound = true;
+    final nSDarkBackgroundColor =
+        dict.children.whereType<XmlElement>().firstWhere(
+      (element) {
+        return element.innerText == 'NSDarkBackgroundColor';
+      },
+      orElse: () {
+        final keyBuilder = XmlBuilder();
+        keyBuilder.element(
+          'key',
+          nest: () {
+            keyBuilder.text('NSDarkBackgroundColor');
+          },
+        );
+        dict.children.add(keyBuilder.buildFragment());
+
+        final valueBuilder = XmlBuilder();
+        valueBuilder.element(
+          'string',
+          nest: () {
+            valueBuilder.text(darkColor!);
+          },
+        );
+        dict.children.add(valueBuilder.buildFragment());
+
+        elementFound = false;
+        return XmlElement(XmlName(''));
+      },
+    );
+
+    if (elementFound) {
+      final index = dict.children.indexOf(nSDarkBackgroundColor);
+      final nSDarkBackgroundColorValue = dict.children[index + 1].following
+          .firstWhere((element) => element.nodeType == XmlNodeType.ELEMENT);
+      nSDarkBackgroundColorValue
+          .replace(XmlElement(XmlName('string'))..innerText = darkColor!);
     }
   }
 

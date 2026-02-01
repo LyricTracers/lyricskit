@@ -139,6 +139,10 @@ void _createSplashByConfig(Map<String, dynamic> config) {
       config[_Parameter.windowButtonVisibility] as bool?;
   final bool? skipTaskbar = config[_Parameter.skipTaskbar] as bool?;
   final bool? center = config[_Parameter.center] as bool?;
+  final String? animationType = config[_Parameter.animationType] as String?;
+  final String? animationColor = parseColor(config[_Parameter.animationColor]);
+  final String? text = config[_Parameter.text] as String?;
+  final String? textColor = parseColor(config[_Parameter.textColor]);
   String? android12Image;
   String? android12DarkImage;
   String? android12IconBackgroundColor;
@@ -250,6 +254,10 @@ void _createSplashByConfig(Map<String, dynamic> config) {
         windowButtonVisibility: windowButtonVisibility,
         skipTaskbar: skipTaskbar,
         center: center,
+        animationType: animationType,
+        animationColor: animationColor,
+        text: text,
+        textColor: textColor,
       );
     } else {
       print('macOS folder not found, skipping macOS splash update...');
@@ -518,6 +526,10 @@ class _Parameter {
   static const windowButtonVisibility = 'window_button_visibility';
   static const skipTaskbar = 'skip_taskbar';
   static const center = 'center';
+  static const animationType = 'animation_type';
+  static const animationColor = 'animation_color';
+  static const text = 'text';
+  static const textColor = 'text_color';
 
   static List<String> all = [
     android,
@@ -576,5 +588,9 @@ class _Parameter {
     windowButtonVisibility,
     skipTaskbar,
     center,
+    animationType,
+    animationColor,
+    text,
+    textColor,
   ];
 }
