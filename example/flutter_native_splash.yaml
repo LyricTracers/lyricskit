@@ -1,5 +1,5 @@
 flutter_native_splash:
-  color: "#1a1a2e"
+  color: "#F9F7F4"
   color_dark: "#0f0f1a"
   fullscreen: true
   window_width: 1024
@@ -9,7 +9,7 @@ flutter_native_splash:
   window_button_visibility: true
   skip_taskbar: true
   center: true
-  animation_type: ballGridPulse
-  animation_color: "#e94560"
+  animation_type: audioEqualizer # 动画类型，可选值：ballGridBeat,squareSpin,ballGridPulse,ballPulse,audioEqualizer
+  animation_color: "#8B7355"
   text: "「加载中｜让歌词追上你此刻想听的歌」"
-  text_color: "#ffffff"
+  text_color: "#5A4B36"
