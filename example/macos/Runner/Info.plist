@@ -49,5 +49,17 @@
 		<string>1</string>
 		<key>NSCenterWindow</key>
 		<string>1</string>
+		<key>NSAnimationType</key>
+		<string>ballGridPulse</string>
+		<key>NSText</key>
+		<string>「加载中｜让歌词追上你此刻想听的歌」</string>
+		<key>NSTextColor</key>
+		<string>ffffff</string>
+		<key>NSAnimationColor</key>
+		<string>e94560</string>
+		<key>NSBackgroundColor</key>
+		<string>1a1a2e</string>
+		<key>NSDarkBackgroundColor</key>
+		<string>0f0f1a</string>
 	</dict>
 </plist>

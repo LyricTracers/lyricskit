@@ -1,6 +1,6 @@
 flutter_native_splash:
-  color: "#ff6666"
-  color_dark: "#660000"
+  color: "#1a1a2e"
+  color_dark: "#0f0f1a"
   fullscreen: true
   window_width: 1024
   window_height: 800
@@ -9,3 +9,7 @@ flutter_native_splash:
   window_button_visibility: true
   skip_taskbar: true
   center: true
+  animation_type: ballGridPulse
+  animation_color: "#e94560"
+  text: "「加载中｜让歌词追上你此刻想听的歌」"
+  text_color: "#ffffff"
