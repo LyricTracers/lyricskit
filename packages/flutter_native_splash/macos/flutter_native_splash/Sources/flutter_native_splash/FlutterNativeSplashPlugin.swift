@@ -88,11 +88,6 @@ public class FlutterNativeSplashPlugin: NSObject, FlutterPlugin {
             splashView.layer?.backgroundColor = backgroundColor?.cgColor
         }
         
-        let stackView = NSStackView()
-        stackView.orientation = .vertical
-        stackView.alignment = .centerX
-        stackView.spacing = 40
-        
         let animationContainer = NSView()
         animationContainer.wantsLayer = true
         animationContainer.translatesAutoresizingMaskIntoConstraints = false
@@ -100,21 +95,22 @@ public class FlutterNativeSplashPlugin: NSObject, FlutterPlugin {
         animationContainer.heightAnchor.constraint(equalToConstant: 120).isActive = true
         
         createAnimationViews(in: animationContainer)
+        
         let label = NSTextField(labelWithString: text ?? "App")
-        label.font = NSFont.systemFont(ofSize: 29, weight: .bold)
+        label.font = NSFont.systemFont(ofSize: 14, weight: .bold)
         label.alignment = .center
         label.textColor = textColor
         label.translatesAutoresizingMaskIntoConstraints = false
         label.widthAnchor.constraint(greaterThanOrEqualToConstant: 200).isActive = true
         
-        stackView.addArrangedSubview(animationContainer)
-        stackView.addArrangedSubview(label)
+        splashView.addSubview(animationContainer)
+        splashView.addSubview(label)
         
-        splashView.addSubview(stackView)
-        stackView.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            stackView.centerXAnchor.constraint(equalTo: splashView.centerXAnchor),
-            stackView.centerYAnchor.constraint(equalTo: splashView.centerYAnchor),
+            animationContainer.centerXAnchor.constraint(equalTo: splashView.centerXAnchor),
+            animationContainer.centerYAnchor.constraint(equalTo: splashView.centerYAnchor),
+            label.centerXAnchor.constraint(equalTo: splashView.centerXAnchor),
+            label.bottomAnchor.constraint(equalTo: splashView.bottomAnchor, constant: -80),
         ])
         
         splashView.frame = contentView.bounds
