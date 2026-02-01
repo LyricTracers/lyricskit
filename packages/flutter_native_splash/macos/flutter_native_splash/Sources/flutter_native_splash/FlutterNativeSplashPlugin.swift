@@ -84,7 +84,8 @@ public class FlutterNativeSplashPlugin: NSObject, FlutterPlugin {
             backgroundImage.frame = contentView.bounds
             backgroundImage.autoresizingMask = [.width, .height]
             splashView.addSubview(backgroundImage)
-        } else {
+        } 
+        else {
             splashView.layer?.backgroundColor = backgroundColor?.cgColor
         }
         
@@ -154,17 +155,13 @@ public class FlutterNativeSplashPlugin: NSObject, FlutterPlugin {
     }
     
     private func getBackgroundImage() -> NSImage? {
-        let isDarkMode = NSApp.effectiveAppearance.name == .darkAqua
-        
-        if isDarkMode {
-            return NSImage(named: "background_dark")
-        } else {
-            return NSImage(named: "background")
-        }
+        let image = NSImage(named: "LaunchBackground")
+        return image
     }
     
     private func getBackgroundColor() -> NSColor {
-        if getBackgroundImage() != nil {
+        let image = getBackgroundImage()
+        if image != nil {
             return NSColor.clear
         }
         
@@ -187,7 +184,6 @@ public class FlutterNativeSplashPlugin: NSObject, FlutterPlugin {
     }
     
     private func createAnimationViews(in container: NSView) {
-        print("Creating animation views for type: \(animationType)")
         animationViews.removeAll()
         
         switch animationType {
@@ -199,10 +195,11 @@ public class FlutterNativeSplashPlugin: NSObject, FlutterPlugin {
             createSquareSpinAnimation(in: container)
         case "ballGridBeat":
             createBallGridBeatAnimation(in: container)
+        case "audioEqualizer":
+            createAudioEqualizerAnimation(in: container)
         default:
             createBallGridPulseAnimation(in: container)
         }
-        print("Created \(animationViews.count) animation views")
     }
     
     private func createBallPulseAnimation(in container: NSView) {
@@ -310,6 +307,8 @@ public class FlutterNativeSplashPlugin: NSObject, FlutterPlugin {
             startSquareSpinAnimation()
         case "ballGridBeat":
             startBallGridBeatAnimation()
+        case "audioEqualizer":
+            startAudioEqualizerAnimation()
         default:
             startBallGridPulseAnimation()
         }
@@ -386,6 +385,48 @@ public class FlutterNativeSplashPlugin: NSObject, FlutterPlugin {
             
             animationViews[i].layer?.add(opacityAnimation, forKey: "opacity")
             animationViews[i].layer?.add(scaleAnimation, forKey: "scale")
+        }
+    }
+    
+    private func createAudioEqualizerAnimation(in container: NSView) {
+        let barCount = 5
+        let barWidth: CGFloat = 8
+        let barSpacing: CGFloat = 12
+        
+        for i in 0..<barCount {
+            let bar = NSView()
+            bar.wantsLayer = true
+            bar.layer?.backgroundColor = (animationColor ?? NSColor.white).cgColor
+            bar.layer?.cornerRadius = 4
+            bar.translatesAutoresizingMaskIntoConstraints = false
+            bar.widthAnchor.constraint(equalToConstant: barWidth).isActive = true
+            bar.heightAnchor.constraint(equalToConstant: 80).isActive = true
+            bar.alphaValue = 0.3
+            container.addSubview(bar)
+            animationViews.append(bar)
+            
+            NSLayoutConstraint.activate([
+                bar.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: CGFloat(i) * (barWidth + barSpacing) + 12),
+                bar.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+            ])
+        }
+    }
+    
+    private func startAudioEqualizerAnimation() {
+        let durations = [0.4, 0.5, 0.6, 0.5, 0.4]
+        
+        for i in 0..<animationViews.count {
+            let duration = durations[i % durations.count]
+            
+            let animation = CABasicAnimation(keyPath: "transform.scale.y")
+            animation.fromValue = 0.3
+            animation.toValue = 1.0
+            animation.duration = duration
+            animation.autoreverses = true
+            animation.repeatCount = .infinity
+            animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            
+            animationViews[i].layer?.add(animation, forKey: "scaleY")
         }
     }
     
