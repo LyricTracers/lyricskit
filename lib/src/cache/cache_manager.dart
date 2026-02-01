@@ -28,5 +28,7 @@ class CacheManager {
     }
   }
 
+  bool get isInitialized => _initialized;
+
   PersistentApiCache<Map<String, dynamic>> get cache => _cache;
 }

@@ -29,7 +29,6 @@ void main() async {
     await windowManager.setPreventClose(true);
   });
 
-  await CacheManager.instance.init();
   await Rhttp.init();
 
   final httpClient = HttpClientWrapper(
@@ -92,6 +91,9 @@ class LyricsSearchPage extends HookConsumerWidget
     ValueNotifier<Lyrics?> syncedLyrics,
     ValueNotifier<String?> defaultCacheKey,
   ) async {
+    if (!CacheManager.instance.isInitialized) {
+      await CacheManager.instance.init();
+    }
     final prefsManager = LyricsPreferencesManager();
     final savedCacheKey = await prefsManager.getCacheKey(title, artist);
     defaultCacheKey.value = savedCacheKey;
