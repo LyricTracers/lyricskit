@@ -37,27 +37,33 @@ public class FlutterNativeSplashPlugin: NSObject, FlutterPlugin {
         
         let splashView = NSView()
         splashView.wantsLayer = true
+        
         if let layer = splashView.layer {
             let color = getBackgroundColor()
             layer.backgroundColor = color.cgColor
         }
         
-        let imageView = NSImageView()
+        let backgroundImage = NSImageView()
         if let image = getBackgroundImage() {
-            imageView.image = image
-            imageView.imageScaling = .scaleAxesIndependently
-            imageView.frame = contentView.bounds
-            imageView.autoresizingMask = [.width, .height]
-            splashView.addSubview(imageView)
-        } else if let appIcon = NSImage(named: "AppIcon") {
-            imageView.image = appIcon
-            imageView.imageScaling = .scaleProportionallyUpOrDown
+            backgroundImage.image = image
+            backgroundImage.imageScaling = .scaleAxesIndependently
+            backgroundImage.frame = contentView.bounds
+            backgroundImage.autoresizingMask = [.width, .height]
+            splashView.addSubview(backgroundImage)
         }
         
         let stackView = NSStackView()
         stackView.orientation = .vertical
         stackView.alignment = .centerY
         stackView.spacing = 20
+        
+        let imageView = NSImageView()
+        if let appIcon = NSImage(named: "AppIcon") {
+            imageView.image = appIcon
+            imageView.imageScaling = .scaleProportionallyUpOrDown
+            imageView.widthAnchor.constraint(equalToConstant: 128).isActive = true
+            imageView.heightAnchor.constraint(equalToConstant: 128).isActive = true
+        }
         
         let appName = Bundle.main.infoDictionary?["CFBundleName"] as? String ?? "App"
         let label = NSTextField(labelWithString: appName)
@@ -118,7 +124,13 @@ public class FlutterNativeSplashPlugin: NSObject, FlutterPlugin {
     }
     
     private func getBackgroundImage() -> NSImage? {
-        return NSImage(named: "background")
+        let isDarkMode = NSApp.effectiveAppearance.name == .darkAqua
+        
+        if isDarkMode {
+            return NSImage(named: "background_dark")
+        } else {
+            return NSImage(named: "background")
+        }
     }
     
     private func getBackgroundColor() -> NSColor {
@@ -126,7 +138,16 @@ public class FlutterNativeSplashPlugin: NSObject, FlutterPlugin {
             return NSColor.clear
         }
         
-        return NSColor.white
+        let isDarkMode = NSApp.effectiveAppearance.name == .darkAqua
+        
+        if isDarkMode {
+            if NSImage(named: "background_dark") != nil {
+                return NSColor.clear
+            }
+            return NSColor(red: 0, green: 0.0, blue: 0.0, alpha: 1.0)
+        } else {
+            return NSColor(red: 1.0, green: 1, blue: 1.0, alpha: 1.0)
+        }
     }
     
     private func removeSplash() {
