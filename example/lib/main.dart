@@ -80,9 +80,7 @@ class MyApp extends StatelessWidget {
 
 class LyricsSearchPage extends HookConsumerWidget
     implements WindowListener, MusicPlayerListener {
-  LyricsSearchPage({super.key});
-
-  WidgetRef? _ref;
+  const LyricsSearchPage({super.key});
 
   Future<void> _loadLyrics(
     String title,
@@ -174,13 +172,6 @@ class LyricsSearchPage extends HookConsumerWidget
     final trayTitle = useState<String>('LyricsKit');
     final currentLineIndex = useState<int?>(null);
     final defaultCacheKey = useState<String?>(null);
-
-    useEffect(() {
-      _ref = ref;
-      return () {
-        _ref = null;
-      };
-    }, []);
 
     useEffect(() {
       final musicInfo = systemMusicAsync.data;
@@ -406,9 +397,6 @@ class LyricsSearchPage extends HookConsumerWidget
   }
 
   @override
-  void onMusicPlayerSeek(double position) {}
-
-  @override
   void onMusicPlayerFullscreen() {
     windowManager.show();
     windowManager.focus();
@@ -417,11 +405,6 @@ class LyricsSearchPage extends HookConsumerWidget
   @override
   void onMusicPlayerQuit() {
     windowManager.destroy();
-  }
-
-  @override
-  void onMusicPlayerSettings() {
-    // _ref?.context.pushReplacement('/settings');
   }
 
   @override

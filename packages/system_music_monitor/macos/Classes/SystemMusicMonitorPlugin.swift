@@ -123,8 +123,6 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
             skipToNext(result)
         case "skipToPrevious":
             skipToPrevious(result)
-        case "rewind":
-            rewind(result)
         default:
             result(FlutterMethodNotImplemented)
         }
@@ -154,24 +152,6 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
             return
         }
         MRMediaRemoteSendCommand?(Int32(kMRPreviousTrack), nil)
-        result(true)
-    }
-
-    private func rewind(_ result: @escaping FlutterResult) {
-        guard MRMediaRemoteSendCommand != nil else {
-            result(FlutterError(code: "NOT_AVAILABLE", message: "MediaRemote is not available", details: nil))
-            return
-        }
-        if let info = currentMusicInfo,
-           let elapsedTime = info["elapsedTime"] as? Double,
-           elapsedTime > 5000 {
-            MRMediaRemoteSendCommand?(Int32(kMRStop), nil)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                MRMediaRemoteSendCommand?(Int32(kMRPlay), nil)
-            }
-        } else {
-            MRMediaRemoteSendCommand?(Int32(kMRPreviousTrack), nil)
-        }
         result(true)
     }
 

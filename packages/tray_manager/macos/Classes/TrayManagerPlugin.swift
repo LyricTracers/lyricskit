@@ -9,9 +9,7 @@ let kEventOnTrayMenuItemClick = "onTrayMenuItemClick"
 let kEventOnMusicPlayerPlayPause = "onMusicPlayerPlayPause"
 let kEventOnMusicPlayerPrevious = "onMusicPlayerPrevious"
 let kEventOnMusicPlayerNext = "onMusicPlayerNext"
-let kEventOnMusicPlayerSeek = "onMusicPlayerSeek"
 let kEventOnMusicPlayerFullscreen = "onMusicPlayerFullscreen"
-let kEventOnMusicPlayerSettings = "onMusicPlayerSettings"
 let kEventOnMusicPlayerQuit = "onMusicPlayerQuit"
 
 extension NSRect {
@@ -308,16 +306,8 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
                 self?.channel.invokeMethod(kEventOnMusicPlayerNext, arguments: nil, result: nil)
             }
             
-            popoverContentViewController?.setOnSeek { [weak self] position in
-                self?.channel.invokeMethod(kEventOnMusicPlayerSeek, arguments: ["position": position], result: nil)
-            }
-            
             popoverContentViewController?.setOnFullscreen { [weak self] in
                 self?.channel.invokeMethod(kEventOnMusicPlayerFullscreen, arguments: nil, result: nil)
-            }
-            
-            popoverContentViewController?.setOnSettings { [weak self] in
-                self?.channel.invokeMethod(kEventOnMusicPlayerSettings, arguments: nil, result: nil)
             }
             
             popoverContentViewController?.setOnQuit { [weak self] in

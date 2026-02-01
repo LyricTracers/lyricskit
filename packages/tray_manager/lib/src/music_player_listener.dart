@@ -7,11 +7,7 @@ abstract class MusicPlayerListener with TrayListener {
 
   void onMusicPlayerNext() {}
 
-  void onMusicPlayerSeek(double position) {}
-
   void onMusicPlayerFullscreen() {}
-
-  void onMusicPlayerSettings() {}
 
   void onMusicPlayerQuit() {}
 }

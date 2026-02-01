@@ -41,8 +41,4 @@ class SystemMusicMonitor {
   static Future<void> skipToPrevious() async {
     await _methodChannel.invokeMethod('skipToPrevious');
   }
-
-  static Future<void> rewind() async {
-    await _methodChannel.invokeMethod('rewind');
-  }
 }

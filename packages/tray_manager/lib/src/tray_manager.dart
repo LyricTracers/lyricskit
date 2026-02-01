@@ -20,9 +20,7 @@ const kEventOnTrayMenuItemClick = 'onTrayMenuItemClick';
 const kEventOnMusicPlayerPlayPause = 'onMusicPlayerPlayPause';
 const kEventOnMusicPlayerPrevious = 'onMusicPlayerPrevious';
 const kEventOnMusicPlayerNext = 'onMusicPlayerNext';
-const kEventOnMusicPlayerSeek = 'onMusicPlayerSeek';
 const kEventOnMusicPlayerFullscreen = 'onMusicPlayerFullscreen';
-const kEventOnMusicPlayerSettings = 'onMusicPlayerSettings';
 const kEventOnMusicPlayerQuit = 'onMusicPlayerQuit';
 
 enum TrayIconPosition { left, right }
@@ -62,15 +60,8 @@ class TrayManager {
           case kEventOnMusicPlayerNext:
             listener.onMusicPlayerNext();
             break;
-          case kEventOnMusicPlayerSeek:
-            double position = call.arguments['position'];
-            listener.onMusicPlayerSeek(position);
-            break;
           case kEventOnMusicPlayerFullscreen:
             listener.onMusicPlayerFullscreen();
-            break;
-          case kEventOnMusicPlayerSettings:
-            listener.onMusicPlayerSettings();
             break;
           case kEventOnMusicPlayerQuit:
             listener.onMusicPlayerQuit();
