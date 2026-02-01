@@ -5,6 +5,7 @@ class CacheManager {
 
   late final PersistentApiCache<Map<String, dynamic>> _cache;
   bool _initialized = false;
+  bool _initializing = false;
 
   CacheManager._internal() {
     _cache = PersistentApiCache<Map<String, dynamic>>(
@@ -22,9 +23,15 @@ class CacheManager {
   }
 
   Future<void> init() async {
-    if (!_initialized) {
+    if (_initialized || _initializing) {
+      return;
+    }
+    _initializing = true;
+    try {
       await _cache.init();
       _initialized = true;
+    } finally {
+      _initializing = false;
     }
   }
 
