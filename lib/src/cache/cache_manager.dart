@@ -38,4 +38,11 @@ class CacheManager {
   bool get isInitialized => _initialized;
 
   PersistentApiCache<Map<String, dynamic>> get cache => _cache;
+
+  Future<void> clearCache() async {
+    if (!isInitialized) {
+      await init();
+    }
+    await _cache.clear();
+  }
 }

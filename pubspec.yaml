@@ -22,7 +22,7 @@ dependencies:
   persistent_cache_flutter:
     git:
       url: https://git.nxcloud.club:12750/agile/persistent_cache_flutter.git
-      ref: main
+      ref: v1.0.0
 dev_dependencies:
   lints: ^3.0.0
   test: ^1.24.0

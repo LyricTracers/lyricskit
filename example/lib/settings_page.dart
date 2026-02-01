@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:lyricskit/lyricskit.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lyricskit_example/lyrics_preferences_manager.dart';
 import 'sync_enabled_provider.dart';
 import 'tray_font_provider.dart';
 
@@ -105,6 +106,13 @@ class SettingsPage extends HookConsumerWidget {
                 child: const _FontSettings(),
               ),
             ),
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: _CacheSettings(),
+              ),
+            ),
           ],
         ),
       ),
@@ -135,6 +143,53 @@ class _FontSettings extends HookConsumerWidget {
           onChanged: (value) {
             ref.read(trayFontSizeProvider.notifier).setFontSize(value);
           },
+        ),
+      ],
+    );
+  }
+}
+
+class _CacheSettings extends HookConsumerWidget {
+  const _CacheSettings();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('缓存管理', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        ElevatedButton.icon(
+          onPressed: () async {
+            final confirmed = await showDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: const Text('确认清空缓存'),
+                content: const Text('确定要清空所有歌词缓存吗？'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('取消'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('确定'),
+                  ),
+                ],
+              ),
+            );
+            if (confirmed == true) {
+              await CacheManager.instance.clearCache();
+              await LyricsPreferencesManager().clearAll();
+              if (context.mounted) {
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(const SnackBar(content: Text('缓存已清空')));
+              }
+            }
+          },
+          icon: const Icon(Icons.delete_outline),
+          label: const Text('清空缓存'),
         ),
       ],
     );
