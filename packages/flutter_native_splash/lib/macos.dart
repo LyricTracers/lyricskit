@@ -9,12 +9,30 @@ void _createMacOSSplash({
   required String? backgroundImage,
   required String? darkBackgroundImage,
   required bool fullscreen,
+  required double? windowWidth,
+  required double? windowHeight,
+  required double? windowMinimumWidth,
+  required double? windowMinimumHeight,
+  required bool? windowButtonVisibility,
+  required bool? skipTaskbar,
+  required bool? center,
 }) {
   _createMacOSBackground(
     colorString: color,
     darkColorString: darkColor,
     backgroundImageSource: backgroundImage,
     darkBackgroundImageSource: darkBackgroundImage,
+  );
+
+  _updateMacOSInfoPlist(
+    fullscreen: fullscreen,
+    windowWidth: windowWidth,
+    windowHeight: windowHeight,
+    windowMinimumWidth: windowMinimumWidth,
+    windowMinimumHeight: windowMinimumHeight,
+    windowButtonVisibility: windowButtonVisibility,
+    skipTaskbar: skipTaskbar,
+    center: center,
   );
 }
 
@@ -110,4 +128,336 @@ void _createMacOSBackgroundContentsJson({required bool hasDark}) {
 ''';
 
   file.writeAsStringSync(jsonContent);
+}
+
+/// Update Info.plist for macOS to control dock visibility
+void _updateMacOSInfoPlist({
+  required bool fullscreen,
+  required double? windowWidth,
+  required double? windowHeight,
+  required double? windowMinimumWidth,
+  required double? windowMinimumHeight,
+  required bool? windowButtonVisibility,
+  required bool? skipTaskbar,
+  required bool? center,
+}) {
+  final file = File(_flavorHelper.macOSInfoPlistFile);
+  if (!file.existsSync()) {
+    print(
+      'File ${_flavorHelper.macOSInfoPlistFile} not found.',
+    );
+    return;
+  }
+
+  print(
+      '[macOS] Updating ${_flavorHelper.macOSInfoPlistFile} for dock visibility and window size');
+  _updateMacOSInfoPlistFile(
+    plistFile: _flavorHelper.macOSInfoPlistFile,
+    fullscreen: fullscreen,
+    windowWidth: windowWidth,
+    windowHeight: windowHeight,
+    windowMinimumWidth: windowMinimumWidth,
+    windowMinimumHeight: windowMinimumHeight,
+    windowButtonVisibility: windowButtonVisibility,
+    skipTaskbar: skipTaskbar,
+    center: center,
+  );
+}
+
+/// Update Info.plist with dock visibility directive
+void _updateMacOSInfoPlistFile({
+  required String plistFile,
+  required bool fullscreen,
+  required double? windowWidth,
+  required double? windowHeight,
+  required double? windowMinimumWidth,
+  required double? windowMinimumHeight,
+  required bool? windowButtonVisibility,
+  required bool? skipTaskbar,
+  required bool? center,
+}) {
+  final file = File(plistFile);
+  final xmlDocument = XmlDocument.parse(file.readAsStringSync());
+  final dict = xmlDocument.getElement('plist')?.getElement('dict');
+  if (dict == null) {
+    throw Exception('$plistFile plist dict element not found');
+  }
+
+  var elementFound = true;
+  final lSUIElement = dict.children.whereType<XmlElement>().firstWhere(
+    (element) {
+      return element.innerText == 'LSUIElement';
+    },
+    orElse: () {
+      final keyBuilder = XmlBuilder();
+      keyBuilder.element(
+        'key',
+        nest: () {
+          keyBuilder.text('LSUIElement');
+        },
+      );
+      dict.children.add(keyBuilder.buildFragment());
+
+      final valueBuilder = XmlBuilder();
+      valueBuilder.element(
+        'string',
+        nest: () {
+          valueBuilder.text(skipTaskbar == true ? '1' : '0');
+        },
+      );
+      dict.children.add(valueBuilder.buildFragment());
+
+      elementFound = false;
+      return XmlElement(XmlName(''));
+    },
+  );
+
+  if (elementFound && skipTaskbar != null) {
+    final index = dict.children.indexOf(lSUIElement);
+    final lSUIElementValue = dict.children[index + 1].following
+        .firstWhere((element) => element.nodeType == XmlNodeType.ELEMENT);
+    lSUIElementValue.replace(
+        XmlElement(XmlName('string'))..innerText = skipTaskbar! ? '1' : '0');
+  }
+
+  if (windowWidth != null) {
+    elementFound = true;
+    final nSWindowWidth = dict.children.whereType<XmlElement>().firstWhere(
+      (element) {
+        return element.innerText == 'NSWindowWidth';
+      },
+      orElse: () {
+        final keyBuilder = XmlBuilder();
+        keyBuilder.element(
+          'key',
+          nest: () {
+            keyBuilder.text('NSWindowWidth');
+          },
+        );
+        dict.children.add(keyBuilder.buildFragment());
+
+        final valueBuilder = XmlBuilder();
+        valueBuilder.element(
+          'real',
+          nest: () {
+            valueBuilder.text(windowWidth.toString());
+          },
+        );
+        dict.children.add(valueBuilder.buildFragment());
+
+        elementFound = false;
+        return XmlElement(XmlName(''));
+      },
+    );
+
+    if (elementFound) {
+      final index = dict.children.indexOf(nSWindowWidth);
+      final nSWindowWidthValue = dict.children[index + 1].following
+          .firstWhere((element) => element.nodeType == XmlNodeType.ELEMENT);
+      nSWindowWidthValue.replace(
+          XmlElement(XmlName('real'))..innerText = windowWidth.toString());
+    }
+  }
+
+  if (windowHeight != null) {
+    elementFound = true;
+    final nSWindowHeight = dict.children.whereType<XmlElement>().firstWhere(
+      (element) {
+        return element.innerText == 'NSWindowHeight';
+      },
+      orElse: () {
+        final keyBuilder = XmlBuilder();
+        keyBuilder.element(
+          'key',
+          nest: () {
+            keyBuilder.text('NSWindowHeight');
+          },
+        );
+        dict.children.add(keyBuilder.buildFragment());
+
+        final valueBuilder = XmlBuilder();
+        valueBuilder.element(
+          'real',
+          nest: () {
+            valueBuilder.text(windowHeight.toString());
+          },
+        );
+        dict.children.add(valueBuilder.buildFragment());
+
+        elementFound = false;
+        return XmlElement(XmlName(''));
+      },
+    );
+
+    if (elementFound) {
+      final index = dict.children.indexOf(nSWindowHeight);
+      final nSWindowHeightValue = dict.children[index + 1].following
+          .firstWhere((element) => element.nodeType == XmlNodeType.ELEMENT);
+      nSWindowHeightValue.replace(
+          XmlElement(XmlName('real'))..innerText = windowHeight.toString());
+    }
+  }
+
+  if (windowMinimumWidth != null) {
+    elementFound = true;
+    final nSWindowMinimumWidth =
+        dict.children.whereType<XmlElement>().firstWhere(
+      (element) {
+        return element.innerText == 'NSWindowMinimumWidth';
+      },
+      orElse: () {
+        final keyBuilder = XmlBuilder();
+        keyBuilder.element(
+          'key',
+          nest: () {
+            keyBuilder.text('NSWindowMinimumWidth');
+          },
+        );
+        dict.children.add(keyBuilder.buildFragment());
+
+        final valueBuilder = XmlBuilder();
+        valueBuilder.element(
+          'real',
+          nest: () {
+            valueBuilder.text(windowMinimumWidth.toString());
+          },
+        );
+        dict.children.add(valueBuilder.buildFragment());
+
+        elementFound = false;
+        return XmlElement(XmlName(''));
+      },
+    );
+
+    if (elementFound) {
+      final index = dict.children.indexOf(nSWindowMinimumWidth);
+      final nSWindowMinimumWidthValue = dict.children[index + 1].following
+          .firstWhere((element) => element.nodeType == XmlNodeType.ELEMENT);
+      nSWindowMinimumWidthValue.replace(XmlElement(XmlName('real'))
+        ..innerText = windowMinimumWidth.toString());
+    }
+  }
+
+  if (windowMinimumHeight != null) {
+    elementFound = true;
+    final nSWindowMinimumHeight =
+        dict.children.whereType<XmlElement>().firstWhere(
+      (element) {
+        return element.innerText == 'NSWindowMinimumHeight';
+      },
+      orElse: () {
+        final keyBuilder = XmlBuilder();
+        keyBuilder.element(
+          'key',
+          nest: () {
+            keyBuilder.text('NSWindowMinimumHeight');
+          },
+        );
+        dict.children.add(keyBuilder.buildFragment());
+
+        final valueBuilder = XmlBuilder();
+        valueBuilder.element(
+          'real',
+          nest: () {
+            valueBuilder.text(windowMinimumHeight.toString());
+          },
+        );
+        dict.children.add(valueBuilder.buildFragment());
+
+        elementFound = false;
+        return XmlElement(XmlName(''));
+      },
+    );
+
+    if (elementFound) {
+      final index = dict.children.indexOf(nSWindowMinimumHeight);
+      final nSWindowMinimumHeightValue = dict.children[index + 1].following
+          .firstWhere((element) => element.nodeType == XmlNodeType.ELEMENT);
+      nSWindowMinimumHeightValue.replace(XmlElement(XmlName('real'))
+        ..innerText = windowMinimumHeight.toString());
+    }
+  }
+
+  if (windowButtonVisibility != null) {
+    elementFound = true;
+    final nSWindowButtonVisibility =
+        dict.children.whereType<XmlElement>().firstWhere(
+      (element) {
+        return element.innerText == 'NSWindowButtonVisibility';
+      },
+      orElse: () {
+        final keyBuilder = XmlBuilder();
+        keyBuilder.element(
+          'key',
+          nest: () {
+            keyBuilder.text('NSWindowButtonVisibility');
+          },
+        );
+        dict.children.add(keyBuilder.buildFragment());
+
+        final valueBuilder = XmlBuilder();
+        valueBuilder.element(
+          'string',
+          nest: () {
+            valueBuilder.text(windowButtonVisibility! ? '1' : '0');
+          },
+        );
+        dict.children.add(valueBuilder.buildFragment());
+
+        elementFound = false;
+        return XmlElement(XmlName(''));
+      },
+    );
+
+    if (elementFound) {
+      final index = dict.children.indexOf(nSWindowButtonVisibility);
+      final nSWindowButtonVisibilityValue = dict.children[index + 1].following
+          .firstWhere((element) => element.nodeType == XmlNodeType.ELEMENT);
+      nSWindowButtonVisibilityValue.replace(XmlElement(XmlName('string'))
+        ..innerText = (windowButtonVisibility! ? '1' : '0'));
+    }
+  }
+
+  if (center != null && center!) {
+    elementFound = true;
+    final nSCenterWindow = dict.children.whereType<XmlElement>().firstWhere(
+      (element) {
+        return element.innerText == 'NSCenterWindow';
+      },
+      orElse: () {
+        final keyBuilder = XmlBuilder();
+        keyBuilder.element(
+          'key',
+          nest: () {
+            keyBuilder.text('NSCenterWindow');
+          },
+        );
+        dict.children.add(keyBuilder.buildFragment());
+
+        final valueBuilder = XmlBuilder();
+        valueBuilder.element(
+          'string',
+          nest: () {
+            valueBuilder.text('1');
+          },
+        );
+        dict.children.add(valueBuilder.buildFragment());
+
+        elementFound = false;
+        return XmlElement(XmlName(''));
+      },
+    );
+
+    if (elementFound) {
+      final index = dict.children.indexOf(nSCenterWindow);
+      final nSCenterWindowValue = dict.children[index + 1].following
+          .firstWhere((element) => element.nodeType == XmlNodeType.ELEMENT);
+      nSCenterWindowValue
+          .replace(XmlElement(XmlName('string'))..innerText = '1');
+    }
+  }
+
+  file.writeAsStringSync(
+    '${xmlDocument.toXmlString(pretty: true, indent: '	')}\n',
+  );
 }

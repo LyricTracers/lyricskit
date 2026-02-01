@@ -127,6 +127,18 @@ void _createSplashByConfig(Map<String, dynamic> config) {
   final String iosContentMode =
       config[_Parameter.iosContentMode] as String? ?? 'center';
   final webImageMode = config[_Parameter.webImageMode] as String? ?? 'center';
+  final double? windowWidth =
+      (config[_Parameter.windowWidth] as num?)?.toDouble();
+  final double? windowHeight =
+      (config[_Parameter.windowHeight] as num?)?.toDouble();
+  final double? windowMinimumWidth =
+      (config[_Parameter.windowMinimumWidth] as num?)?.toDouble();
+  final double? windowMinimumHeight =
+      (config[_Parameter.windowMinimumHeight] as num?)?.toDouble();
+  final bool? windowButtonVisibility =
+      config[_Parameter.windowButtonVisibility] as bool?;
+  final bool? skipTaskbar = config[_Parameter.skipTaskbar] as bool?;
+  final bool? center = config[_Parameter.center] as bool?;
   String? android12Image;
   String? android12DarkImage;
   String? android12IconBackgroundColor;
@@ -216,6 +228,13 @@ void _createSplashByConfig(Map<String, dynamic> config) {
   if (!config.containsKey(_Parameter.macos) ||
       config[_Parameter.macos] as bool) {
     if (Directory('macos').existsSync()) {
+      print('windowWidth: $windowWidth');
+      print('windowHeight: $windowHeight');
+      print('windowMinimumWidth: $windowMinimumWidth');
+      print('windowMinimumHeight: $windowMinimumHeight');
+      print('fullscreen: $fullscreen');
+      print('color: $color');
+      print('darkColor: $darkColor');
       _createMacOSSplash(
         imagePath: image,
         darkImagePath: darkImage,
@@ -224,6 +243,13 @@ void _createSplashByConfig(Map<String, dynamic> config) {
         color: color,
         darkColor: darkColor,
         fullscreen: fullscreen,
+        windowWidth: windowWidth,
+        windowHeight: windowHeight,
+        windowMinimumWidth: windowMinimumWidth,
+        windowMinimumHeight: windowMinimumHeight,
+        windowButtonVisibility: windowButtonVisibility,
+        skipTaskbar: skipTaskbar,
+        center: center,
       );
     } else {
       print('macOS folder not found, skipping macOS splash update...');
@@ -485,6 +511,13 @@ class _Parameter {
   static const plistFiles = 'info_plist_files';
   static const web = 'web';
   static const webImageMode = 'web_image_mode';
+  static const windowWidth = 'window_width';
+  static const windowHeight = 'window_height';
+  static const windowMinimumWidth = 'window_minimum_width';
+  static const windowMinimumHeight = 'window_minimum_height';
+  static const windowButtonVisibility = 'window_button_visibility';
+  static const skipTaskbar = 'skip_taskbar';
+  static const center = 'center';
 
   static List<String> all = [
     android,
@@ -536,5 +569,12 @@ class _Parameter {
     plistFiles,
     web,
     webImageMode,
+    windowWidth,
+    windowHeight,
+    windowMinimumWidth,
+    windowMinimumHeight,
+    windowButtonVisibility,
+    skipTaskbar,
+    center,
   ];
 }

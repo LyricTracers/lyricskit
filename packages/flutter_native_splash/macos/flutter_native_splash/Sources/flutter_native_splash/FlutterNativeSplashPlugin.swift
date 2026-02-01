@@ -33,6 +33,8 @@ public class FlutterNativeSplashPlugin: NSObject, FlutterPlugin {
             return
         }
         
+        applyFullscreenSettings(to: window)
+        
         let splashView = NSView()
         splashView.wantsLayer = true
         if let layer = splashView.layer {
@@ -83,6 +85,36 @@ public class FlutterNativeSplashPlugin: NSObject, FlutterPlugin {
         contentView.addSubview(splashView, positioned: .above, relativeTo: nil)
         
         self.splashView = splashView
+    }
+    
+    private func applyFullscreenSettings(to window: NSWindow) {
+        let isFullscreen = Bundle.main.infoDictionary?["LSUIElement"] as? String == "1"
+        
+        if isFullscreen {
+            window.titleVisibility = .hidden
+            window.titlebarAppearsTransparent = true
+            window.styleMask.insert(.fullSizeContentView)
+        }
+        
+        if let windowWidth = Bundle.main.infoDictionary?["NSWindowWidth"] as? Double {
+            window.setContentSize(NSSize(width: windowWidth, height: window.frame.height))
+        }
+        
+        if let windowHeight = Bundle.main.infoDictionary?["NSWindowHeight"] as? Double {
+            window.setContentSize(NSSize(width: window.frame.width, height: windowHeight))
+        }
+        
+        if let windowMinimumWidth = Bundle.main.infoDictionary?["NSWindowMinimumWidth"] as? Double {
+            window.minSize = NSSize(width: windowMinimumWidth, height: window.minSize.height)
+        }
+        
+        if let windowMinimumHeight = Bundle.main.infoDictionary?["NSWindowMinimumHeight"] as? Double {
+            window.minSize = NSSize(width: window.minSize.width, height: windowMinimumHeight)
+        }
+        
+        if let centerWindow = Bundle.main.infoDictionary?["NSCenterWindow"] as? String, centerWindow == "1" {
+            window.center()
+        }
     }
     
     private func getBackgroundImage() -> NSImage? {
