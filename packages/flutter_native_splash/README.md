@@ -1,4 +1,4 @@
-When your app is opened, there is a brief time while the native app loads Flutter. By default, during this time, the native app displays a white splash screen. This package automatically generates iOS, Android, and Web-native code for customizing this native splash screen background color and splash image. Supports dark mode, full screen, and platform-specific options.
+When your app is opened, there is a brief time while the native app loads Flutter. By default, during this time, the native app displays a white splash screen. This package automatically generates iOS, Android, Web, and macOS-native code for customizing this native splash screen background color and splash image. Supports dark mode, full screen, and platform-specific options.
 
 <p align='center'>
     <img src="https://raw.githubusercontent.com/jonbhanson/flutter_native_splash/master/splash_demo.gif" />
@@ -148,6 +148,34 @@ flutter_native_splash:
   #  - 'ios/Runner/Info-Debug.plist'
   #  - 'ios/Runner/Info-Release.plist'
 
+  #! extra note for MACOS:
+  # macOS splash screen configuration
+  # The macOS splash screen supports the following features:
+  # - Background color/image (supports dark mode)
+  # - Loading animations (ballPulse, ballGridPulse, squareSpin, ballGridBeat, audioEqualizer)
+  # - Custom text and colors
+  # - Window size and style configuration
+  
+  # Window configuration:
+  #window_width: 1024              # Window width in pixels (default: 1024)
+  #window_height: 800              # Window height in pixels (default: 800)
+  #window_minimum_width: 800      # Minimum window width (default: 800)
+  #window_minimum_height: 800     # Minimum window height (default: 800)
+  #window_button_visibility: true  # Show window buttons (default: true)
+  #skip_taskbar: true              # Skip taskbar (default: false)
+  #center: true                    # Center window on screen (default: false)
+  
+  # Animation configuration:
+  #animation_type: ballGridPulse  # Animation type: ballPulse, ballGridPulse, squareSpin, ballGridBeat, audioEqualizer (default: ballGridPulse)
+  #animation_color: "#ffffff"     # Animation color (default: white)
+  
+  # Text configuration:
+  #text: "Loading..."             # Custom text (default: app name)
+  #text_color: "#ffffff"           # Text color (default: white)
+  
+  # Fullscreen mode (window style):
+  #fullscreen: true                # Enables fullscreen window style with hidden title bar, transparent title bar, and full size content view (default: false)
+
   #========================================================================
 
   # what we did above won't affect Android 12 and newer at all. they have different
@@ -256,6 +284,90 @@ Be aware of the following considerations regarding these elements:
 **_PLEASE NOTE:_** There are a number of reports that non-Google launchers do not display the launch image correctly. If the launch image does not display correctly, please try the Google launcher to confirm that this package is working.
 
 **_PLEASE NOTE:_** The splash screen does not appear when you launch the app from a notification. Apparently this is the intended behavior on Android 12: [core-splashscreen Icon not shown when cold launched from notification](https://issuetracker.google.com/issues/199776339?pli=1).
+
+# macOS Splash Screen
+
+macOS splash screen provides a native splash screen experience for your Flutter desktop application. The splash screen is displayed before Flutter is fully initialized and helps prevent the black screen issue during app launch.
+
+## Features
+
+- **Background color/image**: Supports both solid colors and background images with dark mode support
+- **Loading animations**: Five built-in animation types (ballPulse, ballGridPulse, squareSpin, ballGridBeat, audioEqualizer)
+- **Custom text**: Display custom text with configurable color
+- **Window configuration**: Control window size, minimum size, button visibility, and positioning
+- **Fullscreen mode**: Enables fullscreen window style with hidden title bar, transparent title bar, and full size content view
+
+## Configuration
+
+Add the following configuration to your `flutter_native_splash.yaml` or `pubspec.yaml`:
+
+```yaml
+flutter_native_splash:
+  # Basic color configuration
+  color: "#1a1a2e"
+  color_dark: "#0f0f1a"
+  
+  # Window configuration
+  window_width: 1024
+  window_height: 800
+  window_minimum_width: 800
+  window_minimum_height: 800
+  window_button_visibility: true
+  skip_taskbar: true
+  center: true
+  
+  # Animation configuration
+  animation_type: ballGridPulse  # Options: ballPulse, ballGridPulse, squareSpin, ballGridBeat, audioEqualizer
+  animation_color: "#e94560"
+  
+  # Text configuration
+  text: "Loading..."
+  text_color: "#ffffff"
+  
+  # Fullscreen mode
+  fullscreen: true
+```
+
+## Animation Types
+
+| Type | Description |
+|------|-------------|
+| `ballPulse` | Three pulsing balls in a row |
+| `ballGridPulse` | 3x3 grid of pulsing balls (default) |
+| `squareSpin` | A rotating square |
+| `ballGridBeat` | 3x3 grid of beating balls with scale animation |
+| `audioEqualizer` | Five vertical bars simulating an audio equalizer |
+
+## Usage
+
+After adding your configuration, run:
+
+```bash
+dart run flutter_native_splash:create
+```
+
+The splash screen will be automatically removed when Flutter has drawn the first frame. If you want to keep the splash screen longer, use the `preserve()` and `remove()` methods:
+
+```dart
+import 'package:flutter_native_splash/flutter_native_splash.dart';
+
+void main() {
+  WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
+  FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
+  runApp(const MyApp());
+}
+
+// Remove splash screen when initialization is complete
+FlutterNativeSplash.remove();
+```
+
+## Notes
+
+- The splash screen is implemented as a native macOS window and is displayed before Flutter is initialized
+- Background images should be placed in `macos/Runner/Assets.xcassets/LaunchBackground.imageset/`
+- Dark mode background images should be named `darkbackground.png`
+- The splash screen position matches the main window position to provide a seamless transition
+- Window size configuration helps avoid conflicts with the `window_manager` package
 
 # Flavor Support
 
