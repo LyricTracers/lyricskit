@@ -66,21 +66,18 @@ class MarqueeTextField: NSView {
             let textWidth = originalText.size(withAttributes: [.font: NSFont.systemFont(ofSize: currentFontSize)]).width
             let viewWidth = bounds.width
             let statusBarHeight = NSStatusBar.system.thickness
-            let font = NSFont.systemFont(ofSize: currentFontSize)
-            let textHeight = font.ascender - font.descender
-            let yOffset = (statusBarHeight - textHeight) / 2 + font.descender
             
             if textWidth <= viewWidth {
                 if isScrolling {
                     stopScrolling()
                     isScrolling = false
                 }
-                textLayer?.position = CGPoint(x: viewWidth / 2, y: yOffset + textHeight / 2)
+                textLayer?.position = CGPoint(x: viewWidth / 2, y: statusBarHeight / 2)
                 textLayer?.anchorPoint = CGPoint(x: 0.5, y: 0.5)
             } else {
                 if !isScrolling {
                     isScrolling = true
-                    textLayer?.position = CGPoint(x: 0, y: yOffset + textHeight / 2)
+                    textLayer?.position = CGPoint(x: 0, y: statusBarHeight / 2)
                     textLayer?.anchorPoint = CGPoint(x: 0, y: 0.5)
                     startScrolling()
                 } else if speedChanged || delayChanged {
@@ -110,15 +107,16 @@ class MarqueeTextField: NSView {
             
             let textWidth = self.originalText.size(withAttributes: [.font: NSFont.systemFont(ofSize: self.currentFontSize)]).width
             let viewWidth = self.bounds.width
+            let statusBarHeight = NSStatusBar.system.thickness
             
             if textWidth <= viewWidth {
                 self.stopScrolling()
                 self.isScrolling = false
-                self.textLayer?.position = CGPoint(x: viewWidth / 2, y: self.bounds.height / 2)
+                self.textLayer?.position = CGPoint(x: viewWidth / 2, y: statusBarHeight / 2)
                 self.textLayer?.anchorPoint = CGPoint(x: 0.5, y: 0.5)
             } else {
                 self.isScrolling = true
-                self.textLayer?.position = CGPoint(x: 0, y: self.bounds.height / 2)
+                self.textLayer?.position = CGPoint(x: 0, y: statusBarHeight / 2)
                 self.textLayer?.anchorPoint = CGPoint(x: 0, y: 0.5)
                 self.startScrolling()
             }
@@ -245,11 +243,8 @@ class MarqueeTextField: NSView {
             let textHeight = font.ascender - font.descender
             let yOffset = (statusBarHeight - textHeight) / 2 + font.descender
             
-            
-            
             textLayer.frame = CGRect(x: 0, y: yOffset, width: textWidth, height: textHeight)
             
-
             setupMaskLayer()
             
             if isScrolling {
@@ -258,16 +253,14 @@ class MarqueeTextField: NSView {
             
             if textWidth <= viewWidth {
                 isScrolling = false
-                textLayer.position = CGPoint(x: viewWidth / 2, y: bounds.height / 2)
+                textLayer.position = CGPoint(x: viewWidth / 2, y: statusBarHeight / 2)
                 textLayer.anchorPoint = CGPoint(x: 0.5, y: 0.5)
             } else {
                 isScrolling = true
-                textLayer.position = CGPoint(x: 0, y: yOffset + bounds.height / 2)
+                textLayer.position = CGPoint(x: 0, y: statusBarHeight / 2)
                 textLayer.anchorPoint = CGPoint(x: 0, y: 0.5)
                 startScrolling()
             }
-
-            
         }
     }
     
