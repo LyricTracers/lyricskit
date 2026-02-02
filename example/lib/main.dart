@@ -174,29 +174,6 @@ class LyricsSearchPage extends HookConsumerWidget
     }
   }
 
-  void _updateTrayMusicPlayerInfo(
-    AsyncSnapshot<SystemMusicInfo>? systemMusicAsync,
-  ) async {
-    final isPopoverShown = await trayManager.getIsPopoverShown();
-    if (!isPopoverShown) {
-      return;
-    }
-
-    final musicInfo = systemMusicAsync?.data;
-    if (musicInfo != null) {
-      trayManager.updateMusicPlayerInfo(musicInfo.title, musicInfo.artist);
-      trayManager.updateMusicPlayerProgress(
-        musicInfo.elapsedTime,
-        musicInfo.duration,
-      );
-      trayManager.updateMusicPlayerPlayState(musicInfo.isPlaying);
-      if (musicInfo.artworkUrl != null && musicInfo.artworkUrl!.isNotEmpty) {
-        final base64Data = musicInfo.artworkUrl!.split(',')[1];
-        trayManager.updateMusicPlayerArtwork(base64Data);
-      }
-    }
-  }
-
   Future<void> _loadLyrics(
     String title,
     String artist,
@@ -346,13 +323,6 @@ class LyricsSearchPage extends HookConsumerWidget
       }
       return null;
     }, [systemMusicAsync.data, syncedLyrics.value, isTrayInitialized.value]);
-
-    useEffect(() {
-      if (isTrayInitialized.value) {
-        _updateTrayMusicPlayerInfo(systemMusicAsync);
-      }
-      return null;
-    }, [systemMusicAsync.data, isTrayInitialized.value]);
 
     final search = useCallback(() async {
       final title = titleController.text.trim();

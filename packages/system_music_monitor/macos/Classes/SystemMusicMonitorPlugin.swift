@@ -57,6 +57,7 @@ private func loadMediaRemote() {
 // MARK: - Notification Names
 
 private let kMRMediaRemoteNowPlayingInfoDidChangeNotification = "kMRMediaRemoteNowPlayingInfoDidChangeNotification"
+private let kMusicInfoDidChangeNotification = "com.system_music_monitor.musicInfoDidChange"
 
 // MARK: - Keys
 
@@ -316,6 +317,13 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
         guard throttle else {
             DispatchQueue.main.async {
                 sink(event)
+                if let eventDict = event as? [String: Any] {
+                    NotificationCenter.default.post(
+                        name: NSNotification.Name(kMusicInfoDidChangeNotification),
+                        object: nil,
+                        userInfo: eventDict
+                    )
+                }
             }
             return
         }
@@ -336,6 +344,13 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
                             self.lastUpdateTime = Date()
                             DispatchQueue.main.async {
                                 pending.sink(pending.event)
+                                if let eventDict = pending.event as? [String: Any] {
+                                    NotificationCenter.default.post(
+                                        name: NSNotification.Name(kMusicInfoDidChangeNotification),
+                                        object: nil,
+                                        userInfo: eventDict
+                                    )
+                                }
                             }
                             self.pendingEvent = nil
                         }
@@ -349,6 +364,13 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
                 self.lastUpdateTime = now
                 DispatchQueue.main.async {
                     sink(event)
+                    if let eventDict = event as? [String: Any] {
+                        NotificationCenter.default.post(
+                            name: NSNotification.Name(kMusicInfoDidChangeNotification),
+                            object: nil,
+                            userInfo: eventDict
+                        )
+                    }
                 }
             }
         }

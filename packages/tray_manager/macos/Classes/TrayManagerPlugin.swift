@@ -34,12 +34,33 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
     var popover: NSPopover?
     var popoverContentViewController: PopoverContentViewController?
     var isPopoverShown: Bool = false
+    private var musicInfoObserver: NSObjectProtocol?
     
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(name: "tray_manager", binaryMessenger: registrar.messenger)
         let instance = TrayManagerPlugin()
         instance.channel = channel
         registrar.addMethodCallDelegate(instance, channel: channel)
+    }
+    
+    private func setupMusicInfoObserver() {
+        if musicInfoObserver != nil {
+            return
+        }
+        
+        musicInfoObserver = NotificationCenter.default.addObserver(
+            forName: NSNotification.Name("com.system_music_monitor.musicInfoDidChange"),
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            guard let self = self,
+                  let userInfo = notification.userInfo as? [String: Any],
+                  self.isPopoverShown else {
+                return
+            }
+            
+            self.updatePopoverFromMusicInfo(userInfo)
+        }
     }
     
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -335,6 +356,8 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
         trayIcon?.setPopover(popover)
         trayIcon?.setMenu(trayMenu)
         
+        setupMusicInfoObserver()
+        
         result(true)
     }
     
@@ -418,8 +441,45 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
         result(true)
     }
     
+    private func updatePopoverFromMusicInfo(_ userInfo: [String: Any]) {
+        let title = userInfo["title"] as? String ?? ""
+        let artist = userInfo["artist"] as? String ?? ""
+        let elapsedTime = (userInfo["elapsedTime"] as? Double ?? 0) / 1000
+        let duration = (userInfo["duration"] as? Double ?? 0) / 1000
+        let isPlaying = userInfo["isPlaying"] as? Bool ?? false
+        let artworkUrl = userInfo["artworkUrl"] as? String
+        
+        popoverContentViewController?.setTitle(title)
+        popoverContentViewController?.setArtist(artist)
+        popoverContentViewController?.setCurrentTime(elapsedTime)
+        popoverContentViewController?.setTotalTime(duration)
+        popoverContentViewController?.setPlayState(isPlaying)
+        
+        if duration > 0 {
+            let progress = elapsedTime / duration
+            popoverContentViewController?.setProgress(progress)
+        }
+        
+        if let artworkUrl = artworkUrl, !artworkUrl.isEmpty {
+            let components = artworkUrl.split(separator: ",", maxSplits: 1)
+            if components.count > 1 {
+                let base64Data = String(components[1])
+                if let imageData = Data(base64Encoded: base64Data, options: .ignoreUnknownCharacters),
+                   let image = NSImage(data: imageData) {
+                    popoverContentViewController?.setArtwork(image)
+                }
+            }
+        }
+    }
+    
     public func getIsPopoverShown(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         result(trayIcon?.getIsPopoverShown() ?? false)
+    }
+    
+    deinit {
+        if let observer = musicInfoObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
     }
     
     // NSMenuDelegate
