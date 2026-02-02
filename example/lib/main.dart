@@ -8,6 +8,7 @@ import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
+import 'package:system_music_monitor/system_music_info.dart';
 import 'sync_enabled_provider.dart';
 import 'settings_page.dart';
 import 'tray_font_provider.dart';
@@ -83,6 +84,113 @@ class MyApp extends StatelessWidget {
 class LyricsSearchPage extends HookConsumerWidget
     implements WindowListener, MusicPlayerListener {
   const LyricsSearchPage({super.key});
+
+  void _handleMusicSync(
+    AsyncSnapshot<SystemMusicInfo>? systemMusicAsync,
+    ValueNotifier<String?> lastSyncedMediaItemId,
+    TextEditingController titleController,
+    TextEditingController artistController,
+    ValueNotifier<Lyrics?> syncedLyrics,
+    ValueNotifier<AsyncValue<List<Lyrics>>> lyricsAsync,
+    ValueNotifier<int> selectedIndex,
+    ValueNotifier<String?> defaultCacheKey,
+    WidgetRef ref,
+  ) {
+    final musicInfo = systemMusicAsync?.data;
+    ref.read(syncEnabledProvider).whenData((enabled) {
+      if (enabled &&
+          musicInfo != null &&
+          musicInfo.title.isNotEmpty &&
+          musicInfo.title != lastSyncedMediaItemId.value) {
+        titleController.text = musicInfo.title;
+        artistController.text = musicInfo.artist;
+        lastSyncedMediaItemId.value = musicInfo.title;
+        syncedLyrics.value = null;
+
+        final title = musicInfo.title.trim();
+        final artist = musicInfo.artist.trim();
+        if (title.isNotEmpty) {
+          final request = LyricsSearchRequest(
+            searchTerm: SearchTerm.info(title: title, artist: artist),
+          );
+          lyricsAsync.value = const AsyncLoading();
+
+          _loadLyrics(
+            title,
+            artist,
+            request,
+            ref,
+            lyricsAsync,
+            selectedIndex,
+            syncedLyrics,
+            defaultCacheKey,
+          ).catchError((error, stack) {
+            lyricsAsync.value = AsyncError(error, stack);
+          });
+        }
+      }
+    });
+  }
+
+  void _updateMarqueeLabel(
+    AsyncSnapshot<SystemMusicInfo>? systemMusicAsync,
+    ValueNotifier<Lyrics?> syncedLyrics,
+    ValueNotifier<int?> currentLineIndex,
+    ValueNotifier<String> marqueeLabel,
+    TextEditingController titleController,
+  ) {
+    final musicInfo = systemMusicAsync?.data;
+    String title = "";
+
+    if (musicInfo != null && syncedLyrics.value != null) {
+      final lineIndex = syncedLyrics.value!.lineIndexAt(musicInfo.elapsedTime);
+      currentLineIndex.value = lineIndex;
+      if (lineIndex != null &&
+          lineIndex >= 0 &&
+          lineIndex < syncedLyrics.value!.lines.length) {
+        final currentLine = syncedLyrics.value!.lines[lineIndex];
+        title = currentLine.content;
+      } else {
+        title = musicInfo.title;
+      }
+    } else {
+      currentLineIndex.value = null;
+    }
+    if (title.isEmpty) {
+      if (marqueeLabel.value.isNotEmpty) {
+        title = marqueeLabel.value;
+      } else {
+        title =
+            musicInfo?.title ??
+            (titleController.text.trim().isNotEmpty
+                ? titleController.text.trim()
+                : 'LyricsKit');
+      }
+    }
+
+    if (title != marqueeLabel.value) {
+      marqueeLabel.value = title;
+      trayManager.setMarqueeLabel(title);
+    }
+  }
+
+  void _updateTrayMusicPlayerInfo(
+    AsyncSnapshot<SystemMusicInfo>? systemMusicAsync,
+  ) {
+    final musicInfo = systemMusicAsync?.data;
+    if (musicInfo != null) {
+      trayManager.updateMusicPlayerInfo(musicInfo.title, musicInfo.artist);
+      trayManager.updateMusicPlayerProgress(
+        musicInfo.elapsedTime,
+        musicInfo.duration,
+      );
+      trayManager.updateMusicPlayerPlayState(musicInfo.isPlaying);
+      if (musicInfo.artworkUrl != null && musicInfo.artworkUrl!.isNotEmpty) {
+        final base64Data = musicInfo.artworkUrl!.split(',')[1];
+        trayManager.updateMusicPlayerArtwork(base64Data);
+      }
+    }
+  }
 
   Future<void> _loadLyrics(
     String title,
@@ -188,103 +296,9 @@ class LyricsSearchPage extends HookConsumerWidget
     final marqueeLabel = useState<String>('LyricsKit');
 
     useEffect(() {
-      final musicInfo = systemMusicAsync.data;
-      syncEnabled.whenData((enabled) {
-        if (enabled &&
-            musicInfo != null &&
-            musicInfo.title.isNotEmpty &&
-            musicInfo.title != lastSyncedMediaItemId.value) {
-          titleController.text = musicInfo.title;
-          artistController.text = musicInfo.artist;
-          lastSyncedMediaItemId.value = musicInfo.title;
-          syncedLyrics.value = null;
-
-          final title = musicInfo.title.trim();
-          final artist = musicInfo.artist.trim();
-          if (title.isNotEmpty) {
-            final request = LyricsSearchRequest(
-              searchTerm: SearchTerm.info(title: title, artist: artist),
-            );
-            lyricsAsync.value = const AsyncLoading();
-
-            _loadLyrics(
-              title,
-              artist,
-              request,
-              ref,
-              lyricsAsync,
-              selectedIndex,
-              syncedLyrics,
-              defaultCacheKey,
-            ).catchError((error, stack) {
-              lyricsAsync.value = AsyncError(error, stack);
-            });
-          }
-        }
-      });
-      return null;
-    }, [syncEnabled, systemMusicAsync.data?.title]);
-
-    useEffect(() {
-      final musicInfo = systemMusicAsync.data;
-      String title = "";
-
-      if (musicInfo != null && syncedLyrics.value != null) {
-        final lineIndex = syncedLyrics.value!.lineIndexAt(
-          musicInfo.elapsedTime,
-        );
-        currentLineIndex.value = lineIndex;
-        if (lineIndex != null &&
-            lineIndex >= 0 &&
-            lineIndex < syncedLyrics.value!.lines.length) {
-          final currentLine = syncedLyrics.value!.lines[lineIndex];
-          title = currentLine.content;
-        } else {
-          title = musicInfo.title;
-        }
-      } else {
-        currentLineIndex.value = null;
-      }
-      if (title.isEmpty) {
-        if (marqueeLabel.value.isNotEmpty) {
-          title = marqueeLabel.value;
-        } else {
-          title =
-              musicInfo?.title ??
-              (titleController.text.trim().isNotEmpty
-                  ? titleController.text.trim()
-                  : 'LyricsKit');
-        }
-      }
-
-      if (title != marqueeLabel.value) {
-        marqueeLabel.value = title;
-        trayManager.setMarqueeLabel(title);
-      }
-
-      return null;
-    }, [systemMusicAsync.data, syncedLyrics.value]);
-
-    useEffect(() {
-      final musicInfo = systemMusicAsync.data;
-      if (musicInfo != null) {
-        trayManager.updateMusicPlayerInfo(musicInfo.title, musicInfo.artist);
-        trayManager.updateMusicPlayerProgress(
-          musicInfo.elapsedTime,
-          musicInfo.duration,
-        );
-        trayManager.updateMusicPlayerPlayState(musicInfo.isPlaying);
-        if (musicInfo.artworkUrl != null && musicInfo.artworkUrl!.isNotEmpty) {
-          final base64Data = musicInfo.artworkUrl!.split(',')[1];
-          trayManager.updateMusicPlayerArtwork(base64Data);
-        }
-      }
-      return null;
-    }, [systemMusicAsync.data]);
-
-    useEffect(() {
-      _initTray(ref);
+      trayManager.addListener(this);
       windowManager.addListener(this);
+      _initTray(ref);
       return () {
         trayManager.removeListener(this);
         windowManager.removeListener(this);
@@ -296,6 +310,37 @@ class LyricsSearchPage extends HookConsumerWidget
         await trayManager.setFontSize(fontSize.value!);
       }
     });
+
+    useEffect(() {
+      _handleMusicSync(
+        systemMusicAsync,
+        lastSyncedMediaItemId,
+        titleController,
+        artistController,
+        syncedLyrics,
+        lyricsAsync,
+        selectedIndex,
+        defaultCacheKey,
+        ref,
+      );
+      return null;
+    }, [syncEnabled, systemMusicAsync.data?.title]);
+
+    useEffect(() {
+      _updateMarqueeLabel(
+        systemMusicAsync,
+        syncedLyrics,
+        currentLineIndex,
+        marqueeLabel,
+        titleController,
+      );
+      return null;
+    }, [systemMusicAsync.data, syncedLyrics.value]);
+
+    useEffect(() {
+      _updateTrayMusicPlayerInfo(systemMusicAsync);
+      return null;
+    }, [systemMusicAsync.data]);
 
     final search = useCallback(() async {
       final title = titleController.text.trim();
@@ -366,13 +411,10 @@ class LyricsSearchPage extends HookConsumerWidget
   }
 
   Future<void> _initTray(WidgetRef ref) async {
-    trayManager.addListener(this);
-
     await trayManager.removeIcon();
     final trayFontSizeAsync = ref.read(trayFontSizeProvider);
     final trayFontSize = trayFontSizeAsync.value ?? 14.0;
     await trayManager.setFontSize(trayFontSize);
-    await trayManager.setMarqueeLabel('LyricsKit');
     await trayManager.setMusicPlayerPopover();
   }
 
