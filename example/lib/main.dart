@@ -294,11 +294,14 @@ class LyricsSearchPage extends HookConsumerWidget
     final currentLineIndex = useState<int?>(null);
     final defaultCacheKey = useState<String?>(null);
     final marqueeLabel = useState<String>('LyricsKit');
+    final isTrayInitialized = useState<bool>(false);
 
     useEffect(() {
       trayManager.addListener(this);
       windowManager.addListener(this);
-      _initTray(ref);
+      _initTray(ref).then((_) {
+        isTrayInitialized.value = true;
+      });
       return () {
         trayManager.removeListener(this);
         windowManager.removeListener(this);
@@ -327,15 +330,17 @@ class LyricsSearchPage extends HookConsumerWidget
     }, [syncEnabled, systemMusicAsync.data?.title]);
 
     useEffect(() {
-      _updateMarqueeLabel(
-        systemMusicAsync,
-        syncedLyrics,
-        currentLineIndex,
-        marqueeLabel,
-        titleController,
-      );
+      if (isTrayInitialized.value) {
+        _updateMarqueeLabel(
+          systemMusicAsync,
+          syncedLyrics,
+          currentLineIndex,
+          marqueeLabel,
+          titleController,
+        );
+      }
       return null;
-    }, [systemMusicAsync.data, syncedLyrics.value]);
+    }, [systemMusicAsync.data, syncedLyrics.value, isTrayInitialized.value]);
 
     useEffect(() {
       _updateTrayMusicPlayerInfo(systemMusicAsync);
@@ -412,9 +417,10 @@ class LyricsSearchPage extends HookConsumerWidget
 
   Future<void> _initTray(WidgetRef ref) async {
     await trayManager.removeIcon();
-    final trayFontSizeAsync = ref.read(trayFontSizeProvider);
-    final trayFontSize = trayFontSizeAsync.value ?? 14.0;
+    final trayFontSizeAsync = await ref.read(trayFontSizeProvider.future);
+    final trayFontSize = trayFontSizeAsync;
     await trayManager.setFontSize(trayFontSize);
+    await trayManager.setMarqueeLabel("LyricsKit");
     await trayManager.setMusicPlayerPopover();
   }
 

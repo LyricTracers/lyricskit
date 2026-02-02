@@ -11,7 +11,6 @@ class TrayFontSize extends _$TrayFontSize {
   Future<double> build() async {
     final prefs = await SharedPreferences.getInstance();
     final savedSize = prefs.getDouble(_trayFontSizeKey);
-    print('TrayFontSize build: $savedSize');
     return savedSize?.clamp(12.0, 15.0) ?? 14.0;
   }
 
