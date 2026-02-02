@@ -47,6 +47,11 @@ class MarqueeTextField: NSView {
     
     func setScrollingText(_ text: String, speed: CGFloat = 30.0, fadeLength: CGFloat = 0, delay: CGFloat = 0) {
         let isNewText = originalText != text
+        let speedChanged = scrollSpeed != speed
+        let fadeLengthChanged = self.fadeLength != fadeLength
+        let delayChanged = animationDelay != delay
+        let hasChanges = isNewText || speedChanged || fadeLengthChanged || delayChanged
+        
         originalText = text
         scrollSpeed = speed
         self.fadeLength = fadeLength
@@ -55,7 +60,7 @@ class MarqueeTextField: NSView {
         
         if isNewText && textLayer != nil {
             fadeOutAndSetupTextLayer()
-        } else {
+        } else if hasChanges {
             setupTextLayer()
             
             let textWidth = originalText.size(withAttributes: [.font: NSFont.systemFont(ofSize: currentFontSize)]).width
@@ -66,15 +71,22 @@ class MarqueeTextField: NSView {
             let yOffset = (statusBarHeight - textHeight) / 2 + font.descender
             
             if textWidth <= viewWidth {
-                stopScrolling()
-                isScrolling = false
+                if isScrolling {
+                    stopScrolling()
+                    isScrolling = false
+                }
                 textLayer?.position = CGPoint(x: viewWidth / 2, y: yOffset + textHeight / 2)
                 textLayer?.anchorPoint = CGPoint(x: 0.5, y: 0.5)
             } else {
-                isScrolling = true
-                textLayer?.position = CGPoint(x: 0, y: yOffset + textHeight / 2)
-                textLayer?.anchorPoint = CGPoint(x: 0, y: 0.5)
-                startScrolling()
+                if !isScrolling {
+                    isScrolling = true
+                    textLayer?.position = CGPoint(x: 0, y: yOffset + textHeight / 2)
+                    textLayer?.anchorPoint = CGPoint(x: 0, y: 0.5)
+                    startScrolling()
+                } else if speedChanged || delayChanged {
+                    stopScrolling()
+                    startScrolling()
+                }
             }
         }
     }

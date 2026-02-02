@@ -183,9 +183,9 @@ class LyricsSearchPage extends HookConsumerWidget
     final systemMusicAsync = useStream(systemMusicStream);
     final lastSyncedMediaItemId = useState<String?>(null);
     final syncedLyrics = useState<Lyrics?>(null);
-    final trayTitle = useState<String>('LyricsKit');
     final currentLineIndex = useState<int?>(null);
     final defaultCacheKey = useState<String?>(null);
+    final marqueeLabel = useState<String>('LyricsKit');
 
     useEffect(() {
       final musicInfo = systemMusicAsync.data;
@@ -227,6 +227,7 @@ class LyricsSearchPage extends HookConsumerWidget
 
     useEffect(() {
       final musicInfo = systemMusicAsync.data;
+      var title = "";
       if (musicInfo != null && syncedLyrics.value != null) {
         final lineIndex = syncedLyrics.value!.lineIndexAt(
           musicInfo.elapsedTime,
@@ -236,17 +237,27 @@ class LyricsSearchPage extends HookConsumerWidget
             lineIndex >= 0 &&
             lineIndex < syncedLyrics.value!.lines.length) {
           final currentLine = syncedLyrics.value!.lines[lineIndex];
-          trayTitle.value = currentLine.content;
+          title = currentLine.content;
         } else {
-          trayTitle.value = musicInfo.title;
+          title = musicInfo.title;
         }
       } else {
         currentLineIndex.value = null;
-        trayTitle.value = musicInfo != null
-            ? musicInfo.title
-            : titleController.text.trim().isNotEmpty
-            ? titleController.text.trim()
-            : 'LyricsKit';
+      }
+      if (title.trim().isEmpty) {
+        if (marqueeLabel.value.isNotEmpty) {
+          title = marqueeLabel.value;
+        } else {
+          title = musicInfo != null
+              ? musicInfo.title
+              : titleController.text.trim().isNotEmpty
+              ? titleController.text.trim()
+              : 'LyricsKit';
+        }
+      }
+      if (title != marqueeLabel.value) {
+        marqueeLabel.value = title;
+        trayManager.setMarqueeLabel(title);
       }
 
       return null;
@@ -268,20 +279,6 @@ class LyricsSearchPage extends HookConsumerWidget
       }
       return null;
     }, [systemMusicAsync.data]);
-
-    useEffect(() {
-      void updateTrayTitle(String title) {
-        final trimmedTitle = title.trim();
-        if (trimmedTitle.isEmpty) {
-          return;
-        }
-        trayManager.setMarqueeLabel(title);
-      }
-
-      updateTrayTitle(trayTitle.value);
-
-      return () {};
-    }, [trayTitle.value]);
 
     useEffect(() {
       _initTray(ref);
