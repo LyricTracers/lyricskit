@@ -38,13 +38,13 @@
 		<key>LSUIElement</key>
 		<string>1</string>
 		<key>NSWindowWidth</key>
-		<real>1024.0</real>
-		<key>NSWindowHeight</key>
 		<real>800.0</real>
+		<key>NSWindowHeight</key>
+		<real>600.0</real>
 		<key>NSWindowMinimumWidth</key>
 		<real>800.0</real>
 		<key>NSWindowMinimumHeight</key>
-		<real>800.0</real>
+		<real>600.0</real>
 		<key>NSWindowButtonVisibility</key>
 		<string>1</string>
 		<key>NSCenterWindow</key>

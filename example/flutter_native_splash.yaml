@@ -2,10 +2,10 @@ flutter_native_splash:
   color: "#F9F7F4"
   color_dark: "#0f0f1a"
   fullscreen: true
-  window_width: 1024
-  window_height: 800
+  window_width: 800
+  window_height: 600
   window_minimum_width: 800
-  window_minimum_height: 800
+  window_minimum_height: 600
   window_button_visibility: true
   skip_taskbar: true
   center: true

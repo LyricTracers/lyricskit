@@ -18,17 +18,17 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await windowManager.ensureInitialized();
-  final windowOptions = const WindowOptions(
-    minimumSize: Size(800, 800),
-    size: Size(1024, 800),
-    center: true,
-    backgroundColor: Color.fromARGB(255, 249, 247, 244),
-    skipTaskbar: true,
-    titleBarStyle: TitleBarStyle.hidden,
-    windowButtonVisibility: true,
-  );
+  // final windowOptions = const WindowOptions(
+  //   minimumSize: Size(800, 600),
+  //   size: Size(800, 600),
+  //   center: true,
+  //   backgroundColor: Color.fromARGB(255, 249, 247, 244),
+  //   skipTaskbar: true,
+  //   titleBarStyle: TitleBarStyle.hidden,
+  //   windowButtonVisibility: true,
+  // );
 
-  await windowManager.waitUntilReadyToShow(windowOptions, () async {
+  await windowManager.waitUntilReadyToShow(null, () async {
     await windowManager.setPreventClose(true);
   });
 
