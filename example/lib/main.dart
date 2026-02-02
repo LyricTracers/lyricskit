@@ -125,7 +125,14 @@ class LyricsSearchPage extends HookConsumerWidget
       }
     }
     try {
-      final lyrics = await ref.read(combinedSearchProvider(request).future);
+      final lyrics = await ref
+          .read(combinedSearchProvider(request).future)
+          .timeout(
+            const Duration(seconds: 10),
+            onTimeout: () {
+              throw TimeoutException('网络请求超时，请检查网络连接');
+            },
+          );
 
       final mergedLyrics = <Lyrics>[...lyrics];
       final cacheKeys = mergedLyrics.map((l) => l.cacheKey).toSet();
@@ -157,6 +164,8 @@ class LyricsSearchPage extends HookConsumerWidget
       } else {
         lyricsAsync.value = const AsyncData([]);
       }
+    } on TimeoutException catch (e, stack) {
+      lyricsAsync.value = AsyncError(e, stack);
     } catch (e, stack) {
       lyricsAsync.value = AsyncError(e, stack);
     }
