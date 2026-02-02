@@ -12,6 +12,7 @@ import 'sync_enabled_provider.dart';
 import 'settings_page.dart';
 import 'tray_font_provider.dart';
 import 'lyrics_preferences_manager.dart';
+import 'theme_data.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,7 +22,7 @@ void main() async {
     minimumSize: Size(800, 800),
     size: Size(1024, 800),
     center: true,
-    backgroundColor: Colors.transparent,
+    backgroundColor: Color.fromARGB(255, 249, 247, 244),
     skipTaskbar: true,
     titleBarStyle: TitleBarStyle.hidden,
     windowButtonVisibility: true,
@@ -72,13 +73,9 @@ class MyApp extends StatelessWidget {
 
     return MaterialApp.router(
       title: 'LyricsKit',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color.fromARGB(255, 174, 139, 235),
-        ),
-        useMaterial3: true,
-      ),
+      theme: lyricAppTheme,
       routerConfig: router,
+      debugShowCheckedModeBanner: false,
     );
   }
 }
@@ -321,7 +318,6 @@ class LyricsSearchPage extends HookConsumerWidget
     return Scaffold(
       appBar: AppBar(
         title: const Text('LyricsKit'),
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),
@@ -502,7 +498,7 @@ class _SearchFormState extends State<_SearchForm> {
                 suffixIcon: widget.syncEnabled
                     ? const Tooltip(
                         message: '同步模式，自动获取当前播放歌曲',
-                        child: Icon(Icons.sync, color: Colors.blue),
+                        child: Icon(Icons.sync),
                       )
                     : null,
               ),
@@ -520,7 +516,7 @@ class _SearchFormState extends State<_SearchForm> {
                 suffixIcon: widget.syncEnabled
                     ? const Tooltip(
                         message: '同步模式，自动获取当前播放歌曲',
-                        child: Icon(Icons.sync, color: Colors.blue),
+                        child: Icon(Icons.sync),
                       )
                     : null,
               ),
@@ -582,7 +578,7 @@ class _LyricsContent extends StatelessWidget {
           onSetDefault: onSetDefault,
         );
       },
-      loading: () => const _LoadingState(),
+      loading: () => const Center(child: _AudioEqualizerLoader()),
       error: (error, stack) => _ErrorState(error: error),
     );
   }
@@ -609,12 +605,131 @@ class _EmptyState extends StatelessWidget {
   }
 }
 
-class _LoadingState extends StatelessWidget {
-  const _LoadingState();
+class _AudioEqualizerLoader extends HookWidget {
+  const _AudioEqualizerLoader();
 
   @override
   Widget build(BuildContext context) {
-    return const Center(child: CircularProgressIndicator());
+    final color = Theme.of(context).primaryColor.withValues(alpha: .3);
+
+    final controller1 = useAnimationController(
+      duration: const Duration(milliseconds: 400),
+    );
+    final controller2 = useAnimationController(
+      duration: const Duration(milliseconds: 400),
+    );
+    final controller3 = useAnimationController(
+      duration: const Duration(milliseconds: 400),
+    );
+    final controller4 = useAnimationController(
+      duration: const Duration(milliseconds: 400),
+    );
+    final controller5 = useAnimationController(
+      duration: const Duration(milliseconds: 400),
+    );
+
+    final animation1 = useMemoized(
+      () => Tween<double>(
+        begin: 0.2,
+        end: 1.0,
+      ).animate(CurvedAnimation(parent: controller1, curve: Curves.easeInOut)),
+      [controller1],
+    );
+    final animation2 = useMemoized(
+      () => Tween<double>(
+        begin: 0.2,
+        end: 1.0,
+      ).animate(CurvedAnimation(parent: controller2, curve: Curves.easeInOut)),
+      [controller2],
+    );
+    final animation3 = useMemoized(
+      () => Tween<double>(
+        begin: 0.2,
+        end: 1.0,
+      ).animate(CurvedAnimation(parent: controller3, curve: Curves.easeInOut)),
+      [controller3],
+    );
+    final animation4 = useMemoized(
+      () => Tween<double>(
+        begin: 0.2,
+        end: 1.0,
+      ).animate(CurvedAnimation(parent: controller4, curve: Curves.easeInOut)),
+      [controller4],
+    );
+    final animation5 = useMemoized(
+      () => Tween<double>(
+        begin: 0.2,
+        end: 1.0,
+      ).animate(CurvedAnimation(parent: controller5, curve: Curves.easeInOut)),
+      [controller5],
+    );
+
+    useEffect(() {
+      final timer1 = Timer(const Duration(milliseconds: 0), () {
+        controller1.repeat(reverse: true);
+      });
+      final timer2 = Timer(const Duration(milliseconds: 50), () {
+        controller2.repeat(reverse: true);
+      });
+      final timer3 = Timer(const Duration(milliseconds: 100), () {
+        controller3.repeat(reverse: true);
+      });
+      final timer4 = Timer(const Duration(milliseconds: 50), () {
+        controller4.repeat(reverse: true);
+      });
+      final timer5 = Timer(const Duration(milliseconds: 0), () {
+        controller5.repeat(reverse: true);
+      });
+      return () {
+        timer1.cancel();
+        timer2.cancel();
+        timer3.cancel();
+        timer4.cancel();
+        timer5.cancel();
+      };
+    }, []);
+
+    return SizedBox(
+      width: 5 * 8.0 + 4 * 12.0,
+      height: 80.0,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          _Bar(animation: animation1, color: color),
+          _Bar(animation: animation2, color: color),
+          _Bar(animation: animation3, color: color),
+          _Bar(animation: animation4, color: color),
+          _Bar(animation: animation5, color: color),
+        ],
+      ),
+    );
+  }
+}
+
+class _Bar extends HookWidget {
+  const _Bar({required this.animation, required this.color});
+
+  final Animation<double> animation;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final animatedValue = useAnimation(animation);
+
+    return Transform(
+      alignment: Alignment.bottomCenter,
+      transform: Matrix4.identity()
+        ..scaleByDouble(1.0, animatedValue, 1.0, 1.0),
+      child: Container(
+        width: 8.0,
+        height: 80.0,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(4),
+        ),
+      ),
+    );
   }
 }
 
