@@ -227,7 +227,8 @@ class LyricsSearchPage extends HookConsumerWidget
 
     useEffect(() {
       final musicInfo = systemMusicAsync.data;
-      var title = "";
+      String title = "";
+
       if (musicInfo != null && syncedLyrics.value != null) {
         final lineIndex = syncedLyrics.value!.lineIndexAt(
           musicInfo.elapsedTime,
@@ -244,17 +245,18 @@ class LyricsSearchPage extends HookConsumerWidget
       } else {
         currentLineIndex.value = null;
       }
-      if (title.trim().isEmpty) {
+      if (title.isEmpty) {
         if (marqueeLabel.value.isNotEmpty) {
           title = marqueeLabel.value;
         } else {
-          title = musicInfo != null
-              ? musicInfo.title
-              : titleController.text.trim().isNotEmpty
-              ? titleController.text.trim()
-              : 'LyricsKit';
+          title =
+              musicInfo?.title ??
+              (titleController.text.trim().isNotEmpty
+                  ? titleController.text.trim()
+                  : 'LyricsKit');
         }
       }
+
       if (title != marqueeLabel.value) {
         marqueeLabel.value = title;
         trayManager.setMarqueeLabel(title);
