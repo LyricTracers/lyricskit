@@ -16,7 +16,7 @@ class QQMusicProviderV3 implements LyricsProvider {
       'https://c.y.qq.com/qqmusic/fcgi-bin/lyric_download.fcg';
 
   static const String _sourceName = 'QQ音乐V3';
-
+  static Set<String> _cacheIds = {};
   final HttpClientWrapper httpClient;
 
   QQMusicProviderV3({required this.httpClient});
@@ -26,9 +26,13 @@ class QQMusicProviderV3 implements LyricsProvider {
     final searchResults = await _search(request);
     if (searchResults.isEmpty) return [];
     final lyricsList = <Lyrics>[];
+    _cacheIds.clear();
     for (final result in searchResults) {
+      var cacheId = '${result['songid']}';
+      if (_cacheIds.contains(cacheId)) continue;
+      _cacheIds.add(cacheId);
       final lyrics = await _fetchLyrics(
-        '${result['songid']}',
+        cacheId,
         searchTerm: request.searchTerm,
         result: result,
       );

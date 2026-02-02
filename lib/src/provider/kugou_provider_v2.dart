@@ -18,6 +18,7 @@ class KugouProviderV2 implements LyricsProvider {
       'http://complexsearch.kugou.com/v2/search/song';
   static const String _lyricsSearchBaseUrl =
       'https://lyrics.kugou.com/v1/search';
+  static Set<String> _cacheIds = {};
 
   static const List<int> _decodeKey = [
     64,
@@ -50,9 +51,12 @@ class KugouProviderV2 implements LyricsProvider {
 
     final searchResults = await _search(request);
     if (searchResults.isEmpty) return [];
-
+    _cacheIds.clear();
     final lyricsList = <Lyrics>[];
     for (final result in searchResults) {
+      var cacheId = '${result['ID']}';
+      if (_cacheIds.contains(cacheId)) continue;
+      _cacheIds.add(cacheId);
       final lyrics = await _fetchLyrics(result, searchTerm: request.searchTerm);
       if (lyrics != null) {
         lyricsList.add(lyrics);

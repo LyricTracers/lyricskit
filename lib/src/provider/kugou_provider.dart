@@ -14,6 +14,7 @@ class KugouProvider implements LyricsProvider {
   static const String _searchBaseUrl = 'http://lyrics.kugou.com/search';
   static const String _lyricsBaseUrl = 'http://lyrics.kugou.com/download';
   static const String _sourceName = '酷狗音乐V1';
+  static Set<String> _cacheIds = {};
 
   static const List<int> _decodeKey = [
     64,
@@ -43,9 +44,12 @@ class KugouProvider implements LyricsProvider {
   Future<List<Lyrics>> searchAllLyrics(LyricsSearchRequest request) async {
     final searchResults = await _search(request);
     if (searchResults.isEmpty) return [];
-
+    _cacheIds.clear();
     final lyricsList = <Lyrics>[];
     for (final result in searchResults) {
+      var cacheId = '${result['id']}';
+      if (_cacheIds.contains(cacheId)) continue;
+      _cacheIds.add(cacheId);
       final lyrics = await _fetchLyrics(result, searchTerm: request.searchTerm);
       if (lyrics != null) {
         lyricsList.add(lyrics);

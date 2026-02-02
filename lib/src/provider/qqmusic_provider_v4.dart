@@ -15,6 +15,7 @@ class QQMusicProviderV4 implements LyricsProvider {
   static const String _searchBaseUrl = 'https://u.y.qq.com/cgi-bin/musicu.fcg';
 
   static const String _sourceName = 'QQ音乐V4';
+  static Set<String> _cacheIds = {};
 
   final HttpClientWrapper httpClient;
   String? _uid;
@@ -32,8 +33,12 @@ class QQMusicProviderV4 implements LyricsProvider {
   Future<List<Lyrics>> searchAllLyrics(LyricsSearchRequest request) async {
     final searchResults = await _search(request);
     if (searchResults.isEmpty) return [];
+    _cacheIds.clear();
     final lyricsList = <Lyrics>[];
     for (final result in searchResults) {
+      var cacheId = '${result['id']}';
+      if (_cacheIds.contains(cacheId)) continue;
+      _cacheIds.add(cacheId);
       final lyrics = await _fetchLyrics(result, searchTerm: request.searchTerm);
       if (lyrics != null) {
         lyricsList.add(lyrics);
