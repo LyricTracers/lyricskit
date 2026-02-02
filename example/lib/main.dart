@@ -206,11 +206,25 @@ class LyricsSearchPage extends HookConsumerWidget
             try {
               final l = Lyrics.fromJson(entry.value);
               allCachedLyrics.add(l);
-            } catch (e) {}
+            } catch (e) {
+              await CacheManager.instance.cache.delete(entry.key);
+              print(
+                'Error parsing lyrics error, savedCacheKey: $savedCacheKey, cacheKey: ${entry.key}',
+              );
+            }
           }
         } catch (e) {
           await prefsManager.deleteCacheKey(title, artist);
           defaultCacheKey.value = null;
+          final groupKey = CacheManager.instance.cache.getGroupKeyByCacheKey(
+            savedCacheKey,
+          );
+          if (groupKey != null) {
+            CacheManager.instance.cache.clearGroup(groupKey);
+          }
+          print(
+            'Error loading lyrics from cache, groupKey: $groupKey, savedCacheKey: $savedCacheKey',
+          );
         }
       }
     }

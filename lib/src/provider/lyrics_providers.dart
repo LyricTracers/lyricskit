@@ -3,7 +3,6 @@ import '../core/lyrics.dart';
 import '../model/lyrics_search_request.dart';
 import 'http_providers.dart';
 import 'lyrics_provider_selection.dart';
-import '../utils/lyrics_sorter.dart';
 
 part 'lyrics_providers.g.dart';
 
@@ -61,9 +60,9 @@ class CombinedSearch extends _$CombinedSearch {
         final lyrics = await future;
         if (lyrics.isNotEmpty) {
           results.addAll(lyrics);
-          final sortedResults = LyricsSorter.sortByMatchScore(results, request);
+          // final sortedResults = LyricsSorter.sortByMatchScore(results, request);
           if (ref.mounted) {
-            state = AsyncData([...sortedResults]);
+            state = AsyncData([...results]);
           }
         }
       } catch (e) {
@@ -71,7 +70,7 @@ class CombinedSearch extends _$CombinedSearch {
       }
     }
 
-    final sortedResults = LyricsSorter.sortByMatchScore(results, request);
-    return sortedResults;
+    // final sortedResults = LyricsSorter.sortByMatchScore(results, request);
+    return results;
   }
 }

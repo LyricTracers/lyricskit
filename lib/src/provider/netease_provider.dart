@@ -13,6 +13,7 @@ class NetEaseProvider implements LyricsProvider {
   static const int _defaultSearchOffset = 0;
   static const int _searchTypeSong = 1;
   static const String _sourceName = '网易云音乐';
+  static Set<int> _cacheIds = {};
 
   final HttpClientWrapper httpClient;
   String? _cookie;
@@ -25,9 +26,13 @@ class NetEaseProvider implements LyricsProvider {
     if (searchResults.isEmpty) return [];
 
     final lyricsList = <Lyrics>[];
+    _cacheIds.clear();
     for (final result in searchResults) {
+      var cacheId = result['id'] as int;
+      if (_cacheIds.contains(cacheId)) continue;
+      _cacheIds.add(cacheId);
       final lyrics = await _fetchLyrics(
-        result['id'] as int,
+        cacheId,
         searchTerm: request.searchTerm,
         result: result,
       );
