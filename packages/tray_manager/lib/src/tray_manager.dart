@@ -412,6 +412,14 @@ class TrayManager {
     };
     await _channel.invokeMethod('updateMusicPlayerPlayState', arguments);
   }
+
+  Future<bool> getIsPopoverShown() async {
+    if (defaultTargetPlatform != TargetPlatform.macOS) {
+      return false;
+    }
+    final bool? result = await _channel.invokeMethod('getIsPopoverShown');
+    return result ?? false;
+  }
 }
 
 final trayManager = TrayManager.instance;

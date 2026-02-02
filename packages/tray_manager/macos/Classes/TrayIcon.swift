@@ -437,6 +437,10 @@ public class TrayIcon: NSView, NSPopoverDelegate, NSMenuDelegate {
         onPopoverClose?()
     }
     
+    public func getIsPopoverShown() -> Bool {
+        return isPopoverShown
+    }
+    
     public func setMenu(_ menu: NSMenu?) {
         trayMenu = menu
         trayMenu?.delegate = self

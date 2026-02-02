@@ -176,7 +176,12 @@ class LyricsSearchPage extends HookConsumerWidget
 
   void _updateTrayMusicPlayerInfo(
     AsyncSnapshot<SystemMusicInfo>? systemMusicAsync,
-  ) {
+  ) async {
+    final isPopoverShown = await trayManager.getIsPopoverShown();
+    if (!isPopoverShown) {
+      return;
+    }
+
     final musicInfo = systemMusicAsync?.data;
     if (musicInfo != null) {
       trayManager.updateMusicPlayerInfo(musicInfo.title, musicInfo.artist);
@@ -343,9 +348,11 @@ class LyricsSearchPage extends HookConsumerWidget
     }, [systemMusicAsync.data, syncedLyrics.value, isTrayInitialized.value]);
 
     useEffect(() {
-      _updateTrayMusicPlayerInfo(systemMusicAsync);
+      if (isTrayInitialized.value) {
+        _updateTrayMusicPlayerInfo(systemMusicAsync);
+      }
       return null;
-    }, [systemMusicAsync.data]);
+    }, [systemMusicAsync.data, isTrayInitialized.value]);
 
     final search = useCallback(() async {
       final title = titleController.text.trim();
@@ -371,7 +378,7 @@ class LyricsSearchPage extends HookConsumerWidget
         syncedLyrics,
         defaultCacheKey,
       );
-    }, [titleController, artistController, ref]);
+    }, [titleController, artistController]);
 
     return Scaffold(
       appBar: AppBar(

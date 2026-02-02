@@ -98,6 +98,9 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
         case "updateMusicPlayerPlayState":
             updateMusicPlayerPlayState(call, result: result)
             break
+        case "getIsPopoverShown":
+            getIsPopoverShown(call, result: result)
+            break
         default:
             result(FlutterMethodNotImplemented)
         }
@@ -413,6 +416,10 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
         
         popoverContentViewController?.setPlayState(isPlaying)
         result(true)
+    }
+    
+    public func getIsPopoverShown(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        result(trayIcon?.getIsPopoverShown() ?? false)
     }
     
     // NSMenuDelegate
