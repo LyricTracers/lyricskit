@@ -74,13 +74,11 @@ class SettingsPage extends HookConsumerWidget {
                         final isSelected =
                             selectedProviders.value?.contains(provider) ??
                             false;
-                        return FilterChip(
+                        return ChoiceChip(
                           label: Text(provider.displayName),
                           selected: isSelected,
                           onSelected: (_) =>
                               providerSelection.toggleProvider(provider),
-                          selectedColor: Theme.of(context).colorScheme.primary,
-                          checkmarkColor: Colors.white,
                         );
                       }).toList(),
                     ),
