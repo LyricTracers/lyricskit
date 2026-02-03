@@ -1,4 +1,3 @@
-import 'package:logger/logger.dart';
 import 'package:rhttp/rhttp.dart';
 
 class HttpClientWrapper {
@@ -7,22 +6,17 @@ class HttpClientWrapper {
   HttpClientWrapper({
     Interceptor? loggingInterceptor,
     RetryInterceptor? retryInterceptor,
-    Logger? logger,
   }) : _client = RhttpClient.createSync(
           interceptors: [
             if (loggingInterceptor != null) loggingInterceptor,
-            retryInterceptor ?? _createDefaultRetryInterceptor(logger),
+            retryInterceptor ?? _createDefaultRetryInterceptor(),
           ],
         );
 
-  static RetryInterceptor _createDefaultRetryInterceptor(Logger? logger) {
+  static RetryInterceptor _createDefaultRetryInterceptor() {
     return RetryInterceptor(
       maxRetries: 3,
       delay: (attempt) => Duration(milliseconds: 500 * (attempt + 1)),
-      beforeRetry: (attempt, request, response, exception) async {
-        logger?.w('Retrying $attempt count, error: $exception');
-        return request;
-      },
     );
   }
 
