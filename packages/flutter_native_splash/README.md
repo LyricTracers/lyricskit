@@ -163,6 +163,7 @@ flutter_native_splash:
   #window_minimum_height: 800     # Minimum window height (default: 800)
   #window_button_visibility: true  # Show window buttons (default: true)
   #skip_taskbar: true              # Skip taskbar (default: false)
+  #hide_titlebar: true             # Hide title bar (default: false)
   #center: true                    # Center window on screen (default: false)
   
   # Animation configuration:
@@ -172,9 +173,6 @@ flutter_native_splash:
   # Text configuration:
   #text: "Loading..."             # Custom text (default: app name)
   #text_color: "#ffffff"           # Text color (default: white)
-  
-  # Fullscreen mode (window style):
-  #fullscreen: true                # Enables fullscreen window style with hidden title bar, transparent title bar, and full size content view (default: false)
 
   #========================================================================
 
@@ -294,8 +292,7 @@ macOS splash screen provides a native splash screen experience for your Flutter 
 - **Background color/image**: Supports both solid colors and background images with dark mode support
 - **Loading animations**: Five built-in animation types (ballPulse, ballGridPulse, squareSpin, ballGridBeat, audioEqualizer)
 - **Custom text**: Display custom text with configurable color
-- **Window configuration**: Control window size, minimum size, button visibility, and positioning
-- **Fullscreen mode**: Enables fullscreen window style with hidden title bar, transparent title bar, and full size content view
+- **Window configuration**: Control window size, minimum size, button visibility, title bar visibility, and positioning
 
 ## Configuration
 
@@ -314,6 +311,7 @@ flutter_native_splash:
   window_minimum_height: 800
   window_button_visibility: true
   skip_taskbar: true
+  hide_titlebar: true
   center: true
   
   # Animation configuration
@@ -323,10 +321,22 @@ flutter_native_splash:
   # Text configuration
   text: "Loading..."
   text_color: "#ffffff"
-  
-  # Fullscreen mode
-  fullscreen: true
 ```
+
+### Window Configuration Parameters
+
+| Parameter | Type | Default | Description |
+|------------|--------|----------|-------------|
+| `window_width` | number | 1024 | Window width in pixels |
+| `window_height` | number | 800 | Window height in pixels |
+| `window_minimum_width` | number | 800 | Minimum window width in pixels |
+| `window_minimum_height` | number | 800 | Minimum window height in pixels |
+| `window_button_visibility` | boolean | true | Show window buttons (close, minimize, zoom) |
+| `skip_taskbar` | boolean | false | Skip taskbar (app won't appear in Dock) |
+| `hide_titlebar` | boolean | false | Hide the window title bar |
+| `center` | boolean | false | Center window on screen |
+
+**Note**: `skip_taskbar` and `hide_titlebar` are independent parameters. Use `skip_taskbar` to hide the app from the Dock, and `hide_titlebar` to hide the window title bar.
 
 ## Animation Types
 

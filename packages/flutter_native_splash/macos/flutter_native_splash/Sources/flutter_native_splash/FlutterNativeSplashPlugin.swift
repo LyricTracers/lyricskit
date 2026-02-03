@@ -125,12 +125,17 @@ public class FlutterNativeSplashPlugin: NSObject, FlutterPlugin {
     }
     
     private func applyFullscreenSettings(to window: NSWindow) {
-        let isFullscreen = Bundle.main.infoDictionary?["LSUIElement"] as? String == "1"
+        let hideTitlebar = Bundle.main.infoDictionary?["NSHideTitlebar"] as? String == "1"
+        let windowButtonVisibility = Bundle.main.infoDictionary?["NSWindowButtonVisibility"] as? String != "0"
         
-        if isFullscreen {
+        if hideTitlebar {
             window.titleVisibility = .hidden
             window.titlebarAppearsTransparent = true
             window.styleMask.insert(.fullSizeContentView)
+        } else {
+            window.titleVisibility = .visible
+            window.titlebarAppearsTransparent = false
+            window.styleMask.remove(.fullSizeContentView)
         }
         
         if let windowWidth = Bundle.main.infoDictionary?["NSWindowWidth"] as? Double {
@@ -152,6 +157,17 @@ public class FlutterNativeSplashPlugin: NSObject, FlutterPlugin {
         if let centerWindow = Bundle.main.infoDictionary?["NSCenterWindow"] as? String, centerWindow == "1" {
             window.center()
         }
+        
+        window.isOpaque = false
+        window.hasShadow = true
+        
+        if let titleBarView = window.standardWindowButton(.closeButton)?.superview?.superview {
+            titleBarView.isHidden = false
+        }
+        
+        window.standardWindowButton(.closeButton)?.isHidden = !windowButtonVisibility
+        window.standardWindowButton(.miniaturizeButton)?.isHidden = !windowButtonVisibility
+        window.standardWindowButton(.zoomButton)?.isHidden = !windowButtonVisibility
     }
     
     private func getBackgroundImage() -> NSImage? {

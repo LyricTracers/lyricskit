@@ -15,6 +15,7 @@ void _createMacOSSplash({
   required double? windowMinimumHeight,
   required bool? windowButtonVisibility,
   required bool? skipTaskbar,
+  bool? hideTitlebar,
   required bool? center,
   required String? animationType,
   required String? animationColor,
@@ -36,6 +37,7 @@ void _createMacOSSplash({
     windowMinimumHeight: windowMinimumHeight,
     windowButtonVisibility: windowButtonVisibility,
     skipTaskbar: skipTaskbar,
+    hideTitlebar: hideTitlebar,
     center: center,
     animationType: animationType,
     animationColor: animationColor,
@@ -149,6 +151,7 @@ void _updateMacOSInfoPlist({
   required double? windowMinimumHeight,
   required bool? windowButtonVisibility,
   required bool? skipTaskbar,
+  bool? hideTitlebar,
   required bool? center,
   required String? animationType,
   required String? animationColor,
@@ -176,6 +179,7 @@ void _updateMacOSInfoPlist({
     windowMinimumHeight: windowMinimumHeight,
     windowButtonVisibility: windowButtonVisibility,
     skipTaskbar: skipTaskbar,
+    hideTitlebar: hideTitlebar,
     center: center,
     animationType: animationType,
     animationColor: animationColor,
@@ -196,6 +200,7 @@ void _updateMacOSInfoPlistFile({
   required double? windowMinimumHeight,
   required bool? windowButtonVisibility,
   required bool? skipTaskbar,
+  bool? hideTitlebar,
   required bool? center,
   required String? animationType,
   required String? animationColor,
@@ -482,6 +487,45 @@ void _updateMacOSInfoPlistFile({
           .firstWhere((element) => element.nodeType == XmlNodeType.ELEMENT);
       nSCenterWindowValue
           .replace(XmlElement(XmlName('string'))..innerText = '1');
+    }
+  }
+
+  if (hideTitlebar != null) {
+    elementFound = true;
+    final nSHideTitlebar = dict.children.whereType<XmlElement>().firstWhere(
+      (element) {
+        return element.innerText == 'NSHideTitlebar';
+      },
+      orElse: () {
+        final keyBuilder = XmlBuilder();
+        keyBuilder.element(
+          'key',
+          nest: () {
+            keyBuilder.text('NSHideTitlebar');
+          },
+        );
+        dict.children.add(keyBuilder.buildFragment());
+
+        final valueBuilder = XmlBuilder();
+        valueBuilder.element(
+          'string',
+          nest: () {
+            valueBuilder.text(hideTitlebar! ? '1' : '0');
+          },
+        );
+        dict.children.add(valueBuilder.buildFragment());
+
+        elementFound = false;
+        return XmlElement(XmlName(''));
+      },
+    );
+
+    if (elementFound) {
+      final index = dict.children.indexOf(nSHideTitlebar);
+      final nSHideTitlebarValue = dict.children[index + 1].following
+          .firstWhere((element) => element.nodeType == XmlNodeType.ELEMENT);
+      nSHideTitlebarValue.replace(XmlElement(XmlName('string'))
+        ..innerText = (hideTitlebar! ? '1' : '0'));
     }
   }
 

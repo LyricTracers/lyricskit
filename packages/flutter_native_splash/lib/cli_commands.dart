@@ -138,6 +138,7 @@ void _createSplashByConfig(Map<String, dynamic> config) {
   final bool? windowButtonVisibility =
       config[_Parameter.windowButtonVisibility] as bool?;
   final bool? skipTaskbar = config[_Parameter.skipTaskbar] as bool?;
+  final bool? hideTitlebar = config[_Parameter.hideTitlebar] as bool?;
   final bool? center = config[_Parameter.center] as bool?;
   final String? animationType = config[_Parameter.animationType] as String?;
   final String? animationColor = parseColor(config[_Parameter.animationColor]);
@@ -253,6 +254,7 @@ void _createSplashByConfig(Map<String, dynamic> config) {
         windowMinimumHeight: windowMinimumHeight,
         windowButtonVisibility: windowButtonVisibility,
         skipTaskbar: skipTaskbar,
+        hideTitlebar: hideTitlebar,
         center: center,
         animationType: animationType,
         animationColor: animationColor,
@@ -525,6 +527,7 @@ class _Parameter {
   static const windowMinimumHeight = 'window_minimum_height';
   static const windowButtonVisibility = 'window_button_visibility';
   static const skipTaskbar = 'skip_taskbar';
+  static const hideTitlebar = 'hide_titlebar';
   static const center = 'center';
   static const animationType = 'animation_type';
   static const animationColor = 'animation_color';
@@ -587,6 +590,7 @@ class _Parameter {
     windowMinimumHeight,
     windowButtonVisibility,
     skipTaskbar,
+    hideTitlebar,
     center,
     animationType,
     animationColor,
