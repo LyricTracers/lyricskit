@@ -246,7 +246,10 @@ class LyricsSearchPage extends HookConsumerWidget
         }
       }
 
-      final sortedLyrics = LyricsSorter.sortByMatchScore(mergedLyrics, request);
+      final sortedLyrics = LyricsSorter.sortByMatchScore(
+        mergedLyrics,
+        request.searchTerm,
+      );
       lyricsAsync.value = AsyncData(sortedLyrics);
       if (sortedLyrics.isNotEmpty) {
         var savedIndex = 0;

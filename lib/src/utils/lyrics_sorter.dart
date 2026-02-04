@@ -4,9 +4,8 @@ import '../model/lyrics_search_request.dart';
 class LyricsSorter {
   static List<Lyrics> sortByMatchScore(
     List<Lyrics> lyrics,
-    LyricsSearchRequest request,
+    SearchTerm searchTerm,
   ) {
-    final searchTerm = request.searchTerm;
     final searchTitle = (searchTerm.title ?? '').toLowerCase();
     final searchArtist = (searchTerm.artist ?? '').toLowerCase();
     final searchKeyword = searchTerm.searchKeyword.toLowerCase();
