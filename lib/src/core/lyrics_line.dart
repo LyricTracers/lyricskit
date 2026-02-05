@@ -3,6 +3,7 @@ import 'lyrics_line_attachment.dart';
 class LyricsLine {
   final String content;
   final double position;
+  final double? end;
   final Attachments attachments;
 
   dynamic _lyrics;
@@ -11,6 +12,7 @@ class LyricsLine {
   LyricsLine({
     required this.content,
     required this.position,
+    this.end,
     this.attachments = const Attachments(),
   });
 
@@ -23,16 +25,21 @@ class LyricsLine {
     return LyricsLine(
       content: json['content'] as String? ?? '',
       position: (json['position'] as num?)?.toDouble() ?? 0.0,
+      end: (json['end'] as num?)?.toDouble(),
       attachments: attachments,
     );
   }
 
   Map<String, dynamic> toJson() {
-    return {
+    final json = <String, dynamic>{
       'content': content,
       'position': position,
       'attachments': attachments.toJson(),
     };
+    if (end != null) {
+      json['end'] = end as dynamic;
+    }
+    return json;
   }
 
   String get timeTag {
@@ -79,11 +86,12 @@ class LyricsLine {
       other is LyricsLine &&
           runtimeType == other.runtimeType &&
           position == other.position &&
+          end == other.end &&
           content == other.content &&
           attachments == other.attachments;
 
   @override
-  int get hashCode => position.hashCode ^ content.hashCode;
+  int get hashCode => position.hashCode ^ content.hashCode ^ end.hashCode;
 
   @override
   String toString() => 'LyricsLine(content: $content, position: $position)';

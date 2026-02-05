@@ -1,6 +1,7 @@
 import 'lyrics_line.dart';
 import 'lyrics_line_attachment.dart';
 import 'lyrics_metadata.dart';
+import 'package:flutter_lyric/core/lyric_model.dart' as flutter_lyric;
 
 class Lyrics {
   final List<LyricsLine> lines;
@@ -19,6 +20,14 @@ class Lyrics {
       lines[i].index = i;
     }
   }
+
+  String get title => idTags[IDTagKey('title')] ?? idTags[IDTagKey('ti')] ?? '';
+  String get artist =>
+      idTags[IDTagKey('artist')] ?? idTags[IDTagKey('ar')] ?? '';
+  String get album => idTags[IDTagKey('album')] ?? idTags[IDTagKey('al')] ?? '';
+  String get by => idTags[IDTagKey('by')] ?? '';
+  String get source => idTags[IDTagKey('source')] ?? '';
+  int get offset => int.tryParse(idTags[IDTagKey('offset')] ?? '0') ?? 0;
 
   factory Lyrics.fromJson(Map<String, dynamic> json) {
     final linesData = json['lines'] as List?;
@@ -136,6 +145,7 @@ class Lyrics {
         final line = LyricsLine(
           content: lineContent,
           position: timeTag / 1000.0,
+          end: duration > 0 ? (timeTag + duration) / 1000.0 : null,
           attachments: att,
         );
         lines.add(line);
@@ -286,6 +296,7 @@ class Lyrics {
       final line = LyricsLine(
         content: lineContent,
         position: timeTag / 1000.0,
+        end: duration > 0 ? (timeTag + duration) / 1000.0 : null,
         attachments: att,
       );
       lines.add(line);
@@ -348,6 +359,7 @@ class Lyrics {
       final line = LyricsLine(
         content: lineContent,
         position: timeTag,
+        end: duration > 0 ? timeTag + duration : null,
         attachments: attachments,
       );
       lines.add(line);
@@ -441,6 +453,96 @@ class Lyrics {
     }
 
     return left - 1 >= 0 ? left - 1 : null;
+  }
+
+  flutter_lyric.LyricModel toLyricModel() {
+    final idTagsMap = <String, String>{};
+    for (final entry in idTags.entries) {
+      idTagsMap[entry.key.rawValue] = entry.value;
+    }
+
+    final lyricLines = <flutter_lyric.LyricLine>[];
+    for (final line in lines) {
+      final words = <flutter_lyric.LyricWord>[];
+
+      final timeTagAttachment = line.attachments.timetag;
+      if (timeTagAttachment != null && timeTagAttachment.tags.isNotEmpty) {
+        final sortedTags = List<TimeTag>.from(timeTagAttachment.tags)
+          ..sort((a, b) => a.index.compareTo(b.index));
+
+        var lastEnd = 0;
+        for (int i = 0; i < sortedTags.length; i++) {
+          final tag = sortedTags[i];
+          if (tag.index > lastEnd && tag.index <= line.content.length) {
+            final text = line.content.substring(lastEnd, tag.index);
+            if (text.isNotEmpty) {
+              final wordStart =
+                  Duration(milliseconds: (line.position * 1000).toInt());
+              final wordEnd = i < sortedTags.length - 1
+                  ? Duration(
+                      milliseconds:
+                          ((line.position + sortedTags[i + 1].time) * 1000)
+                              .toInt())
+                  : (line.end != null
+                      ? Duration(milliseconds: (line.end! * 1000).toInt())
+                      : null);
+              words.add(flutter_lyric.LyricWord(
+                text: text,
+                start: wordStart,
+                end: wordEnd,
+              ));
+            }
+          }
+          final charText =
+              tag.index < line.content.length ? line.content[tag.index] : '';
+          if (charText.isNotEmpty) {
+            final wordStart = Duration(
+                milliseconds: ((line.position + tag.time) * 1000).toInt());
+            final wordEnd = i < sortedTags.length - 1
+                ? Duration(
+                    milliseconds:
+                        ((line.position + sortedTags[i + 1].time) * 1000)
+                            .toInt())
+                : (line.end != null
+                    ? Duration(milliseconds: (line.end! * 1000).toInt())
+                    : null);
+            words.add(flutter_lyric.LyricWord(
+              text: charText,
+              start: wordStart,
+              end: wordEnd,
+            ));
+          }
+          lastEnd = tag.index + 1;
+        }
+
+        if (lastEnd < line.content.length) {
+          final remainingText = line.content.substring(lastEnd);
+          if (remainingText.isNotEmpty) {
+            words.add(flutter_lyric.LyricWord(
+              text: remainingText,
+              start: Duration(milliseconds: (line.position * 1000).toInt()),
+              end: line.end != null
+                  ? Duration(milliseconds: (line.end! * 1000).toInt())
+                  : null,
+            ));
+          }
+        }
+      }
+
+      final translation = line.attachments.translation();
+
+      lyricLines.add(flutter_lyric.LyricLine(
+        start: Duration(milliseconds: (line.position * 1000).toInt()),
+        end: line.end != null
+            ? Duration(milliseconds: (line.end! * 1000).toInt())
+            : null,
+        text: line.content,
+        words: words.isNotEmpty ? words : null,
+        translation: translation,
+      ));
+    }
+
+    return flutter_lyric.LyricModel(tags: idTagsMap, lines: lyricLines);
   }
 
   static List<double> _resolveTimeTag(String timeTagStr) {
