@@ -384,9 +384,22 @@ class Lyrics {
   }
 
   String toLrcString() {
+    final standardLrcTags = {
+      'ti',
+      'ar',
+      'al',
+      'by',
+      'offset',
+      'length',
+      're',
+      've'
+    };
+
     final components = [
-      ...idTags.entries.map((e) => '[${e.key.rawValue}:${e.value}]'),
-      ...lines.map((line) => line.toLrcString()),
+      ...idTags.entries
+          .where((e) => standardLrcTags.contains(e.key.rawValue))
+          .map((e) => '[${e.key.rawValue}:${e.value}]'),
+      ...lines.map((line) => line.toLrcString()).where((s) => s.isNotEmpty),
     ];
     return components.join('\n');
   }

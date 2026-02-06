@@ -73,11 +73,18 @@ class LyricsLine {
   }
 
   String toLrcString() {
-    final components = <String>[content];
-    for (final entry in attachments.content.entries) {
-      components.add('[${entry.key}]${entry.value}');
+    if (content.isEmpty) {
+      return '';
     }
-    return components.map((e) => '[$timeTag]$e').join('\n');
+    final buffer = StringBuffer('[$timeTag]$content');
+
+    final translation = attachments.translation();
+    if (translation != null && translation.isNotEmpty) {
+      buffer.writeln();
+      buffer.write('[$timeTag]$translation');
+    }
+
+    return buffer.toString();
   }
 
   @override
