@@ -82,6 +82,8 @@ mixin LyricLineSwitchMixin<T extends StatefulWidget>
   }
 
   onActiveIndexChange() {
+    if (!mounted) return;
+
     _exitIndex = _enterIndex;
     final old = _enterIndex;
     _enterIndex = controller.activeIndexNotifiter.value;
@@ -91,8 +93,10 @@ mixin LyricLineSwitchMixin<T extends StatefulWidget>
       _exitAnimationController.duration = style.switchExitDuration;
       _enterAnimationController.duration = style.switchEnterDuration;
       scheduleMicrotask(() {
-        _exitAnimationController.forward(from: 0);
-        _enterAnimationController.forward(from: 0);
+        if (mounted) {
+          _exitAnimationController.forward(from: 0);
+          _enterAnimationController.forward(from: 0);
+        }
       });
     }
   }
