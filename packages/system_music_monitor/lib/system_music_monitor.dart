@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'system_music_info.dart';
 
@@ -13,7 +14,7 @@ class SystemMusicMonitor {
   static Stream<SystemMusicInfo> get musicStream {
     _stream ??= _channel.receiveBroadcastStream().map((event) {
       if (event == null) {
-        print('Event is null, returning empty SystemMusicInfo');
+        debugPrint('Event is null, returning empty SystemMusicInfo');
         return SystemMusicInfo(
           title: '',
           artist: '',
@@ -24,21 +25,63 @@ class SystemMusicMonitor {
         );
       }
       final musicInfo =
-          SystemMusicInfo.fromMap(Map<dynamic, dynamic>.from(event));
+          SystemMusicInfo.fromMap(Map<String, dynamic>.from(event));
       return musicInfo;
     });
     return _stream!;
   }
 
   static Future<void> playPause() async {
-    await _methodChannel.invokeMethod('playPause');
+    try {
+      await _methodChannel.invokeMethod('playPause');
+    } catch (e) {
+      debugPrint('Failed to toggle play/pause: $e');
+      rethrow;
+    }
+  }
+
+  static Future<void> play() async {
+    try {
+      await _methodChannel.invokeMethod('play');
+    } catch (e) {
+      debugPrint('Failed to play: $e');
+      rethrow;
+    }
+  }
+
+  static Future<void> pause() async {
+    try {
+      await _methodChannel.invokeMethod('pause');
+    } catch (e) {
+      debugPrint('Failed to pause: $e');
+      rethrow;
+    }
+  }
+
+  static Future<void> setTime(double seconds) async {
+    try {
+      await _methodChannel.invokeMethod('setTime', seconds);
+    } catch (e) {
+      debugPrint('Failed to set time: $e');
+      rethrow;
+    }
   }
 
   static Future<void> skipToNext() async {
-    await _methodChannel.invokeMethod('skipToNext');
+    try {
+      await _methodChannel.invokeMethod('skipToNext');
+    } catch (e) {
+      debugPrint('Failed to skip to next: $e');
+      rethrow;
+    }
   }
 
   static Future<void> skipToPrevious() async {
-    await _methodChannel.invokeMethod('skipToPrevious');
+    try {
+      await _methodChannel.invokeMethod('skipToPrevious');
+    } catch (e) {
+      debugPrint('Failed to skip to previous: $e');
+      rethrow;
+    }
   }
 }

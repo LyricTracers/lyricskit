@@ -42,6 +42,14 @@ public final class MediaController {
         return path
     }
 
+    private func configureProcessEnvironment(_ process: Process) {
+        let bundle = Bundle(for: MediaController.self)
+        if let frameworksPath = bundle.privateFrameworksPath {
+            process.environment = ProcessInfo.processInfo.environment
+            process.environment?["DYLD_LIBRARY_PATH"] = frameworksPath
+        }
+    }
+
     @discardableResult
     private func runPerlCommand(arguments: [String]) -> (output: String?, error: String?, terminationStatus: Int32) {
         guard let scriptPath = perlScriptPath else {
@@ -55,11 +63,7 @@ public final class MediaController {
         process.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
         process.arguments = [scriptPath, libraryPath] + arguments
         
-        let bundle = Bundle(for: MediaController.self)
-        if let frameworksPath = bundle.privateFrameworksPath {
-            process.environment = ProcessInfo.processInfo.environment
-            process.environment?["DYLD_LIBRARY_PATH"] = frameworksPath
-        }
+        configureProcessEnvironment(process)
 
         let outputPipe = Pipe()
         process.standardOutput = outputPipe
@@ -142,11 +146,7 @@ public final class MediaController {
         arguments.append(contentsOf: [libraryPath, "loop"])
         listeningProcess?.arguments = arguments
         
-        let bundle = Bundle(for: MediaController.self)
-        if let frameworksPath = bundle.privateFrameworksPath {
-            listeningProcess?.environment = ProcessInfo.processInfo.environment
-            listeningProcess?.environment?["DYLD_LIBRARY_PATH"] = frameworksPath
-        }
+        configureProcessEnvironment(listeningProcess!)
 
         let outputPipe = Pipe()
         listeningProcess?.standardOutput = outputPipe

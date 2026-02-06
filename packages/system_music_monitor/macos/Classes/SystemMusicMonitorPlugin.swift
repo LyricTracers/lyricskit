@@ -19,6 +19,8 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
     private let updateThrottleInterval: TimeInterval = 0.3
     private var pendingEvent: (sink: FlutterEventSink, event: Any?)?
     private var pendingWorkItem: DispatchWorkItem?
+    
+    private let musicInfoNotificationName = Notification.Name("com.system_music_monitor.musicInfoDidChange")
 
     public static func register(with registrar: FlutterPluginRegistrar) {
         let eventChannel = FlutterEventChannel(
@@ -38,15 +40,31 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
 
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         switch call.method {
+        case "play":
+            play(result)
+        case "pause":
+            pause(result)
         case "playPause":
             playPause(result)
         case "skipToNext":
             skipToNext(result)
         case "skipToPrevious":
             skipToPrevious(result)
+        case "setTime":
+            setTime(call, result: result)
         default:
             result(FlutterMethodNotImplemented)
         }
+    }
+
+    private func play(_ result: @escaping FlutterResult) {
+        mediaController?.play()
+        result(true)
+    }
+
+    private func pause(_ result: @escaping FlutterResult) {
+        mediaController?.pause()
+        result(true)
     }
 
     private func playPause(_ result: @escaping FlutterResult) {
@@ -61,6 +79,13 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
 
     private func skipToPrevious(_ result: @escaping FlutterResult) {
         mediaController?.previousTrack()
+        result(true)
+    }
+
+    private func setTime(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        if let seconds = call.arguments as? Double {
+            mediaController?.setTime(seconds: seconds)
+        }
         result(true)
     }
 
@@ -225,20 +250,7 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
         let elapsedTimeChanged = abs(currentElapsedTime - lastSentElapsedTime) > 100
 
         if elapsedTimeChanged {
-            var updatedInfo: [String: Any] = [
-                "title": info.title ?? "",
-                "artist": info.artist ?? "",
-                "album": info.album ?? "",
-                "duration": (info.durationMicros ?? 0) / 1_000_000,
-                "elapsedTime": max(0, currentElapsedTime),
-                "isPlaying": isPlaying,
-                "artworkUrl": "",
-            ]
-
-            if let artworkDataBase64 = info.artworkDataBase64, !artworkDataBase64.isEmpty {
-                updatedInfo["artworkUrl"] = "data:\(info.artworkMimeType ?? "image/png");base64,\(artworkDataBase64)"
-            }
-
+            let updatedInfo = buildEventInfo(from: info, isPlaying: isPlaying, elapsedTime: currentElapsedTime)
             lastSentElapsedTime = currentElapsedTime
             lastSentIsPlaying = isPlaying
             sendEvent(sink, updatedInfo, throttle: true)
@@ -269,10 +281,31 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
         print("MediaRemote decoding error: \(error)")
     }
 
+    private func buildEventInfo(from info: TrackInfo, isPlaying: Bool, elapsedTime: Double) -> [String: Any] {
+        var result: [String: Any] = [
+            "title": info.title ?? "",
+            "artist": info.artist ?? "",
+            "album": info.album ?? "",
+            "duration": (info.durationMicros ?? 0) / 1_000_000,
+            "elapsedTime": max(0, elapsedTime),
+            "isPlaying": isPlaying,
+            "artworkUrl": "",
+        ]
+
+        if let artworkDataBase64 = info.artworkDataBase64, !artworkDataBase64.isEmpty {
+            result["artworkUrl"] = "data:\(info.artworkMimeType ?? "image/png");base64,\(artworkDataBase64)"
+        }
+
+        return result
+    }
+
     private func sendEvent(_ sink: @escaping FlutterEventSink, _ event: Any?, throttle: Bool = true) {
         guard throttle else {
             DispatchQueue.main.async {
                 sink(event)
+                if let eventDict = event as? [String: Any] {
+                    NotificationCenter.default.post(name: self.musicInfoNotificationName, object: nil, userInfo: eventDict)
+                }
             }
             return
         }
@@ -293,6 +326,9 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
                             self.lastUpdateTime = Date()
                             DispatchQueue.main.async {
                                 pending.sink(pending.event)
+                                if let eventDict = pending.event as? [String: Any] {
+                                    NotificationCenter.default.post(name: self.musicInfoNotificationName, object: nil, userInfo: eventDict)
+                                }
                             }
                             self.pendingEvent = nil
                         }
@@ -306,6 +342,9 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
                 self.lastUpdateTime = now
                 DispatchQueue.main.async {
                     sink(event)
+                    if let eventDict = event as? [String: Any] {
+                        NotificationCenter.default.post(name: self.musicInfoNotificationName, object: nil, userInfo: eventDict)
+                    }
                 }
             }
         }
@@ -343,20 +382,7 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
         let elapsedTimeChanged = abs(currentElapsedTime - lastSentElapsedTime) > 100
 
         if elapsedTimeChanged {
-            var updatedInfo: [String: Any] = [
-                "title": info.title ?? "",
-                "artist": info.artist ?? "",
-                "album": info.album ?? "",
-                "duration": (info.durationMicros ?? 0) / 1_000_000,
-                "elapsedTime": max(0, currentElapsedTime),
-                "isPlaying": isPlaying,
-                "artworkUrl": "",
-            ]
-
-            if let artworkDataBase64 = info.artworkDataBase64, !artworkDataBase64.isEmpty {
-                updatedInfo["artworkUrl"] = "data:\(info.artworkMimeType ?? "image/png");base64,\(artworkDataBase64)"
-            }
-
+            let updatedInfo = buildEventInfo(from: info, isPlaying: isPlaying, elapsedTime: currentElapsedTime)
             lastSentElapsedTime = currentElapsedTime
             lastSentIsPlaying = isPlaying
             sendEvent(sink, updatedInfo, throttle: true)

@@ -12,7 +12,7 @@ A Flutter plugin for monitoring system-wide music playback on macOS using MediaR
   s.source_files = 'Classes/**/*', 'CIMediaRemote/**/*.{m,h}'
   s.resources = 'Resources/run.pl'
   s.dependency 'FlutterMacOS', '>= 1.0.0'
-  s.platform = :osx, '10.12'
+  s.platform = :osx, '10.13'
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES', 'OTHER_LDFLAGS' => '-weak_framework FlutterMacOS' }
   s.swift_version = '5.0'
   s.frameworks = 'AppKit', 'Foundation', 'CoreFoundation'

@@ -22,13 +22,13 @@ class SystemMusicInfo {
     return 'SystemMusicInfo(title: $title, artist: $artist, album: $album, isPlaying: $isPlaying, duration: $duration, elapsedTime: $elapsedTime)';
   }
 
-  factory SystemMusicInfo.fromMap(Map<dynamic, dynamic> map) {
+  factory SystemMusicInfo.fromMap(Map<String, dynamic> map) {
     return SystemMusicInfo(
       title: map['title'] as String? ?? '',
       artist: map['artist'] as String? ?? '',
       album: map['album'] as String? ?? '',
-      duration: (map['duration'] as double? ?? 0) / 1000,
-      elapsedTime: (map['elapsedTime'] as double? ?? 0) / 1000,
+      duration: (map['duration'] as num?)?.toDouble() ?? 0 / 1000,
+      elapsedTime: (map['elapsedTime'] as num?)?.toDouble() ?? 0 / 1000,
       isPlaying: map['isPlaying'] as bool? ?? false,
       artworkUrl: map['artworkUrl'] as String?,
     );
