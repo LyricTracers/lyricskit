@@ -27,8 +27,8 @@ class SystemMusicInfo {
       title: map['title'] as String? ?? '',
       artist: map['artist'] as String? ?? '',
       album: map['album'] as String? ?? '',
-      duration: (map['duration'] as num?)?.toDouble() ?? 0 / 1000,
-      elapsedTime: (map['elapsedTime'] as num?)?.toDouble() ?? 0 / 1000,
+      duration: ((map['duration'] as num?)?.toDouble() ?? 0) / 1000,
+      elapsedTime: ((map['elapsedTime'] as num?)?.toDouble() ?? 0) / 1000,
       isPlaying: map['isPlaying'] as bool? ?? false,
       artworkUrl: map['artworkUrl'] as String?,
     );
