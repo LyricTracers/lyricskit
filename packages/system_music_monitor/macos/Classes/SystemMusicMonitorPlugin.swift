@@ -220,7 +220,36 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
     private func fetchNowPlayingInfo() {
         MRMediaRemoteGetNowPlayingInfo?(playerQueue) { [weak self] infoDict in
             DispatchQueue.main.async {
-                self?.handleNowPlayingInfo(infoDict)
+                if infoDict == nil {
+                    self?.handlePermissionError()
+                } else {
+                    self?.handleNowPlayingInfo(infoDict)
+                }
+            }
+        }
+    }
+
+    private func handlePermissionError() {
+        guard let sink = eventSink else {
+            return
+        }
+        
+        let errorInfo: [String: Any] = [
+            "title": "",
+            "artist": "",
+            "album": "",
+            "duration": 0,
+            "elapsedTime": 0,
+            "isPlaying": false,
+            "artworkUrl": "",
+            "error": "PERMISSION_DENIED",
+            "errorMessage": "MediaRemote access is not permitted on macOS 15.4+. Please check app entitlements."
+        ]
+        
+        if !lastMusicInfo.isEmpty {
+            lastMusicInfo = [:]
+            DispatchQueue.main.async {
+                sink(errorInfo)
             }
         }
     }
