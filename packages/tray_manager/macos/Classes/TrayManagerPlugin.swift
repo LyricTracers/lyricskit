@@ -54,12 +54,15 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
             queue: .main
         ) { [weak self] notification in
             guard let self = self,
-                  let userInfo = notification.userInfo as? [String: Any],
-                  self.isPopoverShown else {
+                  let userInfo = notification.userInfo as? [String: Any] else {
                 return
             }
             
-            self.updatePopoverFromMusicInfo(userInfo)
+            let forceUpdate = userInfo["forceUpdate"] as? Bool ?? false
+            
+            if self.isPopoverShown || forceUpdate {
+                self.updatePopoverFromMusicInfo(userInfo)
+            }
         }
     }
     

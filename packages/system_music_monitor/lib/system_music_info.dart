@@ -6,6 +6,8 @@ class SystemMusicInfo {
   final double elapsedTime;
   final bool isPlaying;
   final String? artworkUrl;
+  final String bundleIdentifier;
+  final String applicationName;
 
   SystemMusicInfo({
     required this.title,
@@ -15,6 +17,8 @@ class SystemMusicInfo {
     required this.elapsedTime,
     required this.isPlaying,
     this.artworkUrl,
+    this.bundleIdentifier = '',
+    this.applicationName = '',
   });
 
   @override
@@ -31,6 +35,8 @@ class SystemMusicInfo {
       elapsedTime: ((map['elapsedTime'] as num?)?.toDouble() ?? 0) / 1000,
       isPlaying: map['isPlaying'] as bool? ?? false,
       artworkUrl: map['artworkUrl'] as String?,
+      bundleIdentifier: map['bundleIdentifier'] as String? ?? '',
+      applicationName: map['applicationName'] as String? ?? '',
     );
   }
 }
