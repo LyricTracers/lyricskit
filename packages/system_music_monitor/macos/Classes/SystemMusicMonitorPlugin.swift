@@ -58,33 +58,57 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
     }
 
     private func play(_ result: @escaping FlutterResult) {
-        mediaController?.play()
+        guard let controller = mediaController else {
+            result(FlutterError(code: "NOT_INITIALIZED", message: "MediaController not initialized", details: nil))
+            return
+        }
+        controller.play()
         result(true)
     }
 
     private func pause(_ result: @escaping FlutterResult) {
-        mediaController?.pause()
+        guard let controller = mediaController else {
+            result(FlutterError(code: "NOT_INITIALIZED", message: "MediaController not initialized", details: nil))
+            return
+        }
+        controller.pause()
         result(true)
     }
 
     private func playPause(_ result: @escaping FlutterResult) {
-        mediaController?.togglePlayPause()
+        guard let controller = mediaController else {
+            result(FlutterError(code: "NOT_INITIALIZED", message: "MediaController not initialized", details: nil))
+            return
+        }
+        controller.togglePlayPause()
         result(true)
     }
 
     private func skipToNext(_ result: @escaping FlutterResult) {
-        mediaController?.nextTrack()
+        guard let controller = mediaController else {
+            result(FlutterError(code: "NOT_INITIALIZED", message: "MediaController not initialized", details: nil))
+            return
+        }
+        controller.nextTrack()
         result(true)
     }
 
     private func skipToPrevious(_ result: @escaping FlutterResult) {
-        mediaController?.previousTrack()
+        guard let controller = mediaController else {
+            result(FlutterError(code: "NOT_INITIALIZED", message: "MediaController not initialized", details: nil))
+            return
+        }
+        controller.previousTrack()
         result(true)
     }
 
     private func setTime(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+        guard let controller = mediaController else {
+            result(FlutterError(code: "NOT_INITIALIZED", message: "MediaController not initialized", details: nil))
+            return
+        }
         if let seconds = call.arguments as? Double {
-            mediaController?.setTime(seconds: seconds)
+            controller.setTime(seconds: seconds)
         }
         result(true)
     }
