@@ -502,7 +502,8 @@ public class PopoverContentViewController: NSViewController {
     }
     
     public func setProgress(_ progress: Double) {
-        progressSlider?.doubleValue = progress
+        guard let slider = progressSlider else { return }
+        slider.doubleValue = progress * slider.maxValue
     }
     
     public func setCurrentTime(_ time: Double) {
