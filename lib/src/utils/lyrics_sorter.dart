@@ -1,10 +1,70 @@
 import '../core/lyrics.dart';
 import '../model/lyrics_search_request.dart';
 
+class CacheKeyInfo {
+  final String cacheKey;
+  final String title;
+  final String artist;
+  final String providerType;
+
+  CacheKeyInfo({
+    required this.cacheKey,
+    required this.title,
+    required this.artist,
+    required this.providerType,
+  });
+
+  static CacheKeyInfo? fromCacheKey(String cacheKey) {
+    final parts = cacheKey.split(':');
+    if (parts.length < 3) return null;
+
+    final providerType = parts[0];
+    final title = parts[1];
+    final artist = parts.sublist(2, parts.length - 1).join(':');
+
+    return CacheKeyInfo(
+      cacheKey: cacheKey,
+      title: title,
+      artist: artist,
+      providerType: providerType,
+    );
+  }
+}
+
 class LyricsSorter {
   static final Map<String, String> _cleanTextCache = {};
   static const int _maxCacheSize = 50;
   static final List<String> _cacheKeys = [];
+
+  static List<CacheKeyInfo> sortCacheKeysByMatchScore(
+    List<String> cacheKeys,
+    String searchTitle,
+    String searchArtist,
+  ) {
+    final title = searchTitle.toLowerCase();
+    final artist = searchArtist.toLowerCase();
+
+    final scoredCacheKeys = cacheKeys.map((cacheKey) {
+      final info = CacheKeyInfo.fromCacheKey(cacheKey);
+      if (info == null) {
+        return MapEntry(info, 0.0);
+      }
+
+      final infoTitle = info.title.toLowerCase();
+      final infoArtist = info.artist.toLowerCase();
+
+      final titleScore = _calculateTitleMatchScore(infoTitle, title);
+      final artistScore = _calculateTitleMatchScore(infoArtist, artist);
+
+      final totalScore = titleScore * 0.65 + artistScore * 0.35;
+
+      return MapEntry(info, totalScore);
+    }).toList();
+
+    scoredCacheKeys.sort((a, b) => b.value.compareTo(a.value));
+
+    return scoredCacheKeys.map((e) => e.key!).toList();
+  }
 
   static List<Lyrics> sortByMatchScore(
     List<Lyrics> lyrics,
