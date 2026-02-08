@@ -164,6 +164,7 @@ static void processNowPlayingInfo(NSDictionary *nowPlayingInfo, BOOL isPlaying, 
     
     NSString *clientBundleIdentifier = client.bundleIdentifier;
     NSString *parentApplicationBundleIdentifier = client.parentApplicationBundleIdentifier;
+    NSString *clientApplicationName = client.displayName;
     
     if (parentApplicationBundleIdentifier) {
         clientBundleIdentifier = parentApplicationBundleIdentifier;
@@ -175,6 +176,19 @@ static void processNowPlayingInfo(NSDictionary *nowPlayingInfo, BOOL isPlaying, 
     
     NSMutableDictionary *data = convertNowPlayingInformation(nowPlayingInfo);
     [data setObject:@(isPlaying) forKey:(NSString *)kIsPlaying];
+    
+    if (clientBundleIdentifier) {
+        [data setObject:clientBundleIdentifier forKey:(NSString *)kBundleIdentifier];
+    } else {
+        [data setObject:[NSNull null] forKey:(NSString *)kBundleIdentifier];
+    }
+    
+    if (clientApplicationName) {
+        [data setObject:clientApplicationName forKey:(NSString *)kApplicationName];
+    } else {
+        [data setObject:[NSNull null] forKey:(NSString *)kApplicationName];
+    }
+    
     printData(data, kMRMediaRemoteNowPlayingInfoDidChangeNotification);
 }
 
