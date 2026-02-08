@@ -33,7 +33,7 @@ final class TrayFontSizeProvider
   TrayFontSize create() => TrayFontSize();
 }
 
-String _$trayFontSizeHash() => r'2f23646e71a57a3d805ec8d959183f40aaa9f682';
+String _$trayFontSizeHash() => r'1a1fc4f20925a5109a0033e518a4bbbb90eef7c4';
 
 abstract class _$TrayFontSize extends $AsyncNotifier<double> {
   FutureOr<double> build();

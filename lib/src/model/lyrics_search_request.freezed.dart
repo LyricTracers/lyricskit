@@ -365,7 +365,6 @@ class __$LyricsSearchRequestCopyWithImpl<$Res>
 mixin _$SearchTerm {
   String? get title;
   String? get artist;
-  String? get keyword;
 
   /// Create a copy of SearchTerm
   /// with the given fields replaced by the non-null parameter values.
@@ -380,12 +379,11 @@ mixin _$SearchTerm {
         (other.runtimeType == runtimeType &&
             other is SearchTerm &&
             (identical(other.title, title) || other.title == title) &&
-            (identical(other.artist, artist) || other.artist == artist) &&
-            (identical(other.keyword, keyword) || other.keyword == keyword));
+            (identical(other.artist, artist) || other.artist == artist));
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, title, artist, keyword);
+  int get hashCode => Object.hash(runtimeType, title, artist);
 }
 
 /// @nodoc
@@ -394,7 +392,7 @@ abstract mixin class $SearchTermCopyWith<$Res> {
           SearchTerm value, $Res Function(SearchTerm) _then) =
       _$SearchTermCopyWithImpl;
   @useResult
-  $Res call({String? title, String? artist, String? keyword});
+  $Res call({String? title, String? artist});
 }
 
 /// @nodoc
@@ -411,7 +409,6 @@ class _$SearchTermCopyWithImpl<$Res> implements $SearchTermCopyWith<$Res> {
   $Res call({
     Object? title = freezed,
     Object? artist = freezed,
-    Object? keyword = freezed,
   }) {
     return _then(_self.copyWith(
       title: freezed == title
@@ -421,10 +418,6 @@ class _$SearchTermCopyWithImpl<$Res> implements $SearchTermCopyWith<$Res> {
       artist: freezed == artist
           ? _self.artist
           : artist // ignore: cast_nullable_to_non_nullable
-              as String?,
-      keyword: freezed == keyword
-          ? _self.keyword
-          : keyword // ignore: cast_nullable_to_non_nullable
               as String?,
     ));
   }
@@ -521,14 +514,13 @@ extension SearchTermPatterns on SearchTerm {
 
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>(
-    TResult Function(String? title, String? artist, String? keyword)?
-        $default, {
+    TResult Function(String? title, String? artist)? $default, {
     required TResult orElse(),
   }) {
     final _that = this;
     switch (_that) {
       case _SearchTerm() when $default != null:
-        return $default(_that.title, _that.artist, _that.keyword);
+        return $default(_that.title, _that.artist);
       case _:
         return orElse();
     }
@@ -549,12 +541,12 @@ extension SearchTermPatterns on SearchTerm {
 
   @optionalTypeArgs
   TResult when<TResult extends Object?>(
-    TResult Function(String? title, String? artist, String? keyword) $default,
+    TResult Function(String? title, String? artist) $default,
   ) {
     final _that = this;
     switch (_that) {
       case _SearchTerm():
-        return $default(_that.title, _that.artist, _that.keyword);
+        return $default(_that.title, _that.artist);
     }
   }
 
@@ -572,12 +564,12 @@ extension SearchTermPatterns on SearchTerm {
 
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>(
-    TResult? Function(String? title, String? artist, String? keyword)? $default,
+    TResult? Function(String? title, String? artist)? $default,
   ) {
     final _that = this;
     switch (_that) {
       case _SearchTerm() when $default != null:
-        return $default(_that.title, _that.artist, _that.keyword);
+        return $default(_that.title, _that.artist);
       case _:
         return null;
     }
@@ -587,14 +579,12 @@ extension SearchTermPatterns on SearchTerm {
 /// @nodoc
 
 class _SearchTerm extends SearchTerm {
-  const _SearchTerm({this.title, this.artist, this.keyword}) : super._();
+  const _SearchTerm({this.title, this.artist}) : super._();
 
   @override
   final String? title;
   @override
   final String? artist;
-  @override
-  final String? keyword;
 
   /// Create a copy of SearchTerm
   /// with the given fields replaced by the non-null parameter values.
@@ -610,12 +600,11 @@ class _SearchTerm extends SearchTerm {
         (other.runtimeType == runtimeType &&
             other is _SearchTerm &&
             (identical(other.title, title) || other.title == title) &&
-            (identical(other.artist, artist) || other.artist == artist) &&
-            (identical(other.keyword, keyword) || other.keyword == keyword));
+            (identical(other.artist, artist) || other.artist == artist));
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, title, artist, keyword);
+  int get hashCode => Object.hash(runtimeType, title, artist);
 }
 
 /// @nodoc
@@ -626,7 +615,7 @@ abstract mixin class _$SearchTermCopyWith<$Res>
       __$SearchTermCopyWithImpl;
   @override
   @useResult
-  $Res call({String? title, String? artist, String? keyword});
+  $Res call({String? title, String? artist});
 }
 
 /// @nodoc
@@ -643,7 +632,6 @@ class __$SearchTermCopyWithImpl<$Res> implements _$SearchTermCopyWith<$Res> {
   $Res call({
     Object? title = freezed,
     Object? artist = freezed,
-    Object? keyword = freezed,
   }) {
     return _then(_SearchTerm(
       title: freezed == title
@@ -653,10 +641,6 @@ class __$SearchTermCopyWithImpl<$Res> implements _$SearchTermCopyWith<$Res> {
       artist: freezed == artist
           ? _self.artist
           : artist // ignore: cast_nullable_to_non_nullable
-              as String?,
-      keyword: freezed == keyword
-          ? _self.keyword
-          : keyword // ignore: cast_nullable_to_non_nullable
               as String?,
     ));
   }

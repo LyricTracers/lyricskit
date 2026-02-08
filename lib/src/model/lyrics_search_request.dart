@@ -16,7 +16,6 @@ sealed class SearchTerm with _$SearchTerm {
   const factory SearchTerm({
     String? title,
     String? artist,
-    String? keyword,
   }) = _SearchTerm;
 
   const SearchTerm._();
@@ -27,12 +26,7 @@ sealed class SearchTerm with _$SearchTerm {
   }) =>
       SearchTerm(title: title, artist: artist);
 
-  factory SearchTerm.keyword(String keyword) => SearchTerm(keyword: keyword);
-
   String get searchKeyword {
-    if (keyword != null && keyword!.isNotEmpty) {
-      return keyword!;
-    }
     final parts = <String>[];
     if (title != null && title!.isNotEmpty) {
       parts.add(title!);
@@ -45,6 +39,13 @@ sealed class SearchTerm with _$SearchTerm {
 
   @override
   String toString() {
-    return searchKeyword;
+    var sb = StringBuffer();
+    if (title != null && title!.isNotEmpty) {
+      sb.write('title: $title');
+    }
+    if (artist != null && artist!.isNotEmpty) {
+      sb.write(' artist: $artist');
+    }
+    return sb.toString();
   }
 }
