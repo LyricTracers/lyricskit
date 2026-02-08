@@ -345,10 +345,11 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
                 if self.pendingWorkItem == nil {
                     let workItem = DispatchWorkItem { [weak self] in
                         guard let self = self else { return }
+                        guard let sink = self.eventSink else { return }
                         if let pending = self.pendingEvent {
                             self.lastUpdateTime = Date()
                             DispatchQueue.main.async {
-                                pending.sink(pending.event)
+                                sink(pending.event)
                                 if let eventDict = pending.event as? [String: Any] {
                                     NotificationCenter.default.post(
                                         name: NSNotification.Name("com.system_music_monitor.musicInfoDidChange"),

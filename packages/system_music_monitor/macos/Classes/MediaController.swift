@@ -173,7 +173,7 @@ public final class MediaController {
         }
 
         listeningProcess?.terminationHandler = { [weak self] process in
-            DispatchQueue.main.async {
+            DispatchQueue.main.async { [weak self] in
                 self?.listeningProcess = nil
                 self?.onListenerTerminated?()
             }
@@ -201,18 +201,18 @@ public final class MediaController {
                 } else {
                     trackInfo = try JSONDecoder().decode(TrackInfo.self, from: JSONSerialization.data(withJSONObject: payload))
                 }
-                DispatchQueue.main.async {
-                    self.onTrackInfoReceived?(trackInfo, userInfo)
+                DispatchQueue.main.async { [weak self] in
+                    self?.onTrackInfoReceived?(trackInfo, userInfo)
                 }
             } else if notificationName == "kMRMediaRemoteNowPlayingApplicationPlaybackStateDidChangeNotification" {
                 let playbackState = payload["playbackState"] as? Int
-                DispatchQueue.main.async {
-                    self.onPlaybackStateReceived?(playbackState)
+                DispatchQueue.main.async { [weak self] in
+                    self?.onPlaybackStateReceived?(playbackState)
                 }
             }
         } catch {
-            DispatchQueue.main.async {
-                self.onDecodingError?(error, lineData)
+            DispatchQueue.main.async { [weak self] in
+                self?.onDecodingError?(error, lineData)
             }
         }
     }
@@ -295,13 +295,13 @@ public final class MediaController {
     }
 
     public func updatePlayerState(userInfo: [String: Any] = [:]) {
-        DispatchQueue.global(qos: .userInitiated).async {
-            let result = self.runPerlCommand(arguments: ["update_player_state"])
-            if let output = result.output, !output.isEmpty {
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result = self?.runPerlCommand(arguments: ["update_player_state"])
+            if let output = result?.output, !output.isEmpty {
                 let lines = output.components(separatedBy: .newlines)
                 for line in lines {
                     if let data = line.data(using: .utf8) {
-                        self.processIncomingLine(data, userInfo: userInfo)
+                        self?.processIncomingLine(data, userInfo: userInfo)
                     }
                 }
             }
@@ -309,8 +309,8 @@ public final class MediaController {
     }
 
     public func setTime(seconds: Double) {
-        DispatchQueue.global(qos: .userInitiated).async {
-            self.runPerlCommand(arguments: ["set_time", String(seconds)])
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            self?.runPerlCommand(arguments: ["set_time", String(seconds)])
         }
     }
 }
