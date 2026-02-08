@@ -26,6 +26,7 @@ class SystemMusicMonitor {
       }
       final musicInfo =
           SystemMusicInfo.fromMap(Map<String, dynamic>.from(event));
+      print('Received music info: $musicInfo');
       return musicInfo;
     });
     return _stream!;
@@ -33,8 +34,11 @@ class SystemMusicMonitor {
 
   static Future<void> playPause() async {
     try {
-      await _methodChannel.invokeMethod('playPause');
+      print('Invoking playPause method');
+      final result = await _methodChannel.invokeMethod('playPause');
+      print('playPause result: $result');
     } catch (e) {
+      print('playPause error: $e');
       debugPrint('Failed to toggle play/pause: $e');
       rethrow;
     }
@@ -42,6 +46,7 @@ class SystemMusicMonitor {
 
   static Future<void> play() async {
     try {
+      print('Invoking play method');
       await _methodChannel.invokeMethod('play');
     } catch (e) {
       debugPrint('Failed to play: $e');
@@ -51,6 +56,7 @@ class SystemMusicMonitor {
 
   static Future<void> pause() async {
     try {
+      print('Invoking pause method');
       await _methodChannel.invokeMethod('pause');
     } catch (e) {
       debugPrint('Failed to pause: $e');
@@ -69,6 +75,7 @@ class SystemMusicMonitor {
 
   static Future<void> skipToNext() async {
     try {
+      print('Invoking skipToNext method');
       await _methodChannel.invokeMethod('skipToNext');
     } catch (e) {
       debugPrint('Failed to skip to next: $e');
@@ -78,6 +85,7 @@ class SystemMusicMonitor {
 
   static Future<void> skipToPrevious() async {
     try {
+      print('Invoking skipToPrevious method');
       await _methodChannel.invokeMethod('skipToPrevious');
     } catch (e) {
       debugPrint('Failed to skip to previous: $e');

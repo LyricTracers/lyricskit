@@ -7,25 +7,19 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
     private var eventSink: FlutterEventSink?
     private var methodChannel: FlutterMethodChannel?
     private var mediaController: MediaController?
-    private var lastMusicInfo: [String: Any]?
+    private var lastMusicInfo: [String: Any] = [:]
     private var progressTimer: Timer?
-    private var currentTrackInfo: TrackInfo?
+    private var currentMusicInfo: [String: Any]?
     private var lastSentElapsedTime: Double = 0
     private var lastSentIsPlaying: Bool = false
     private var startTime: Date?
     private var pausedElapsedTime: Double = 0
+    private let playerQueue = DispatchQueue(label: "com.system_music_monitor.player", qos: .userInitiated)
     private let updateQueue = DispatchQueue(label: "com.system_music_monitor.update", qos: .userInitiated)
     private var lastUpdateTime: Date = Date.distantPast
     private let updateThrottleInterval: TimeInterval = 0.3
-    private var pendingEvent: (sink: FlutterEventSink, event: Any?, forceUpdate: Bool)?
+    private var pendingEvent: (sink: FlutterEventSink, event: Any?)?
     private var pendingWorkItem: DispatchWorkItem?
-    
-    private let musicInfoNotificationName = Notification.Name("com.system_music_monitor.musicInfoDidChange")
-    
-    private static let microsToSeconds = 1_000_000.0
-    private static let secondsToMillis = 1000.0
-    private static let timeChangeThreshold = 100.0
-    private static let initialUpdateDelay: TimeInterval = 0.5
 
     public static func register(with registrar: FlutterPluginRegistrar) {
         let eventChannel = FlutterEventChannel(
@@ -45,10 +39,6 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
 
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         switch call.method {
-        case "play":
-            play(result)
-        case "pause":
-            pause(result)
         case "playPause":
             playPause(result)
         case "skipToNext":
@@ -60,24 +50,6 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
         default:
             result(FlutterMethodNotImplemented)
         }
-    }
-
-    private func play(_ result: @escaping FlutterResult) {
-        guard let controller = mediaController else {
-            result(FlutterError(code: "NOT_INITIALIZED", message: "MediaController not initialized", details: nil))
-            return
-        }
-        controller.play()
-        result(true)
-    }
-
-    private func pause(_ result: @escaping FlutterResult) {
-        guard let controller = mediaController else {
-            result(FlutterError(code: "NOT_INITIALIZED", message: "MediaController not initialized", details: nil))
-            return
-        }
-        controller.pause()
-        result(true)
     }
 
     private func playPause(_ result: @escaping FlutterResult) {
@@ -139,7 +111,7 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
             self?.handleDecodingError(error, data)
         }
 
-        lastMusicInfo = nil
+        lastMusicInfo = [:]
         lastSentElapsedTime = 0
         lastSentIsPlaying = false
         startTime = nil
@@ -148,7 +120,9 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
 
         mediaController?.startListening()
         
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.initialUpdateDelay) { [weak self] in
+        mediaController?.updatePlayerState()
+        
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             self?.mediaController?.updatePlayerState()
         }
 
@@ -160,8 +134,8 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
         mediaController = nil
         stopProgressTimer()
         eventSink = nil
-        lastMusicInfo = nil
-        currentTrackInfo = nil
+        lastMusicInfo = [:]
+        currentMusicInfo = nil
         startTime = nil
         pausedElapsedTime = 0
         lastUpdateTime = Date.distantPast
@@ -172,111 +146,147 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
     }
 
     private func handleTrackInfo(_ trackInfo: TrackInfo?) {
-        guard let sink = eventSink else {
-            return
-        }
-
-        guard let info = trackInfo else {
-            if lastMusicInfo != nil {
-                lastMusicInfo = nil
-                currentTrackInfo = nil
-                stopProgressTimer()
-                sendEvent(sink, nil, throttle: true)
+        playerQueue.async { [weak self] in
+            guard let self = self else { return }
+            guard let sink = self.eventSink else {
+                return
             }
-            return
-        }
 
-        let title = info.title ?? ""
-        let artist = info.artist ?? ""
-        let album = info.album ?? ""
-        let isPlaying = info.isPlaying ?? false
-        
-        var duration: Double = 0
-        if let durationMicros = info.durationMicros {
-            duration = durationMicros / Self.microsToSeconds
-        }
-        
-        var elapsedTime: Double = 0
-        if let elapsedMicros = info.elapsedTimeMicros {
-            elapsedTime = elapsedMicros / Self.microsToSeconds
-        }
+            guard let info = trackInfo else {
+                if !self.lastMusicInfo.isEmpty {
+                    self.lastMusicInfo = [:]
+                    self.currentMusicInfo = nil
+                    self.stopProgressTimer()
+                    self.sendEvent(sink, nil, throttle: true)
+                }
+                return
+            }
 
-        let currentElapsedTime: Double
-        if isPlaying {
-            if elapsedTime > 0 {
-                startTime = Date(timeIntervalSinceNow: -elapsedTime)
-            } else {
-                startTime = nil
+            let title = info.title ?? ""
+            let artist = info.artist ?? ""
+            let album = info.album ?? ""
+            let isPlaying = info.isPlaying ?? false
+            
+            var duration: Double = 0
+            if let durationMicros = info.durationMicros {
+                duration = durationMicros / 1_000.0
             }
             
-            if let startTime = startTime {
-                currentElapsedTime = Date().timeIntervalSince(startTime)
+            var elapsedTime: Double = 0
+            if let elapsedMicros = info.elapsedTimeMicros {
+                elapsedTime = elapsedMicros / 1_000.0
+            }
+
+            let currentElapsedTime: Double
+            if isPlaying {
+                if let timestampMicros = info.timestampEpochMicros {
+                    let timestamp = Date(timeIntervalSince1970: timestampMicros / 1_000_000.0)
+                    startTime = timestamp.addingTimeInterval(-elapsedTime / 1_000.0)
+                } else if elapsedTime > 100 {
+                    startTime = Date(timeIntervalSinceNow: -elapsedTime / 1_000.0)
+                } else {
+                    if startTime == nil {
+                        startTime = Date(timeIntervalSinceNow: -max(elapsedTime, self.pausedElapsedTime * 1_000.0) / 1_000.0)
+                    }
+                }
+                
+                if let startTime = startTime {
+                    currentElapsedTime = Date().timeIntervalSince(startTime) * 1_000.0
+                } else {
+                    currentElapsedTime = max(elapsedTime, self.pausedElapsedTime * 1_000.0)
+                }
             } else {
+                self.pausedElapsedTime = elapsedTime / 1_000.0
                 currentElapsedTime = elapsedTime
             }
-        } else {
-            pausedElapsedTime = elapsedTime
-            currentElapsedTime = elapsedTime
-        }
 
-        var result: [String: Any] = [
-            "title": title,
-            "artist": artist,
-            "album": album,
-            "duration": duration > 0 ? duration * Self.secondsToMillis : 0,
-            "elapsedTime": max(0, currentElapsedTime * Self.secondsToMillis),
-            "isPlaying": isPlaying,
-            "artworkUrl": "",
-            "bundleIdentifier": info.bundleIdentifier ?? "",
-            "applicationName": info.applicationName ?? "",
-        ]
+            var result: [String: Any] = [
+                "title": title,
+                "artist": artist,
+                "album": album,
+                "duration": duration > 0 ? duration : 0,
+                "elapsedTime": max(0, currentElapsedTime),
+                "isPlaying": isPlaying,
+                "artworkUrl": "",
+                "bundleIdentifier": info.bundleIdentifier ?? "",
+                "applicationName": info.applicationName ?? "",
+            ]
 
-        if let artworkDataBase64 = info.artworkDataBase64, !artworkDataBase64.isEmpty {
-            result["artworkUrl"] = "data:\(info.artworkMimeType ?? "image/png");base64,\(artworkDataBase64)"
-        }
+            if let artworkDataBase64 = info.artworkDataBase64, !artworkDataBase64.isEmpty {
+                result["artworkUrl"] = "data:\(info.artworkMimeType ?? "image/png");base64,\(artworkDataBase64)"
+            }
 
-        let currentInfo: [String: Any] = [
-            "title": title,
-            "artist": artist,
-            "album": album,
-            "isPlaying": isPlaying,
-        ]
+            let currentInfo: [String: Any] = [
+                "title": title,
+                "artist": artist,
+                "album": album,
+                "isPlaying": isPlaying,
+            ]
 
-        let hasChanged = lastMusicInfo?["title"] as? String != title ||
-                        lastMusicInfo?["artist"] as? String != artist ||
-                        lastMusicInfo?["album"] as? String != album ||
-                        lastMusicInfo?["isPlaying"] as? Bool != isPlaying
+            let hasChanged = self.lastMusicInfo["title"] as? String != title ||
+                            self.lastMusicInfo["artist"] as? String != artist ||
+                            self.lastMusicInfo["album"] as? String != album ||
+                            self.lastMusicInfo["isPlaying"] as? Bool != isPlaying
 
-        if hasChanged {
-            lastMusicInfo = currentInfo
-            currentTrackInfo = info
-            lastSentElapsedTime = currentElapsedTime * Self.secondsToMillis
-            lastSentIsPlaying = isPlaying
-            sendEvent(sink, result, throttle: true, forceUpdate: true)
-        } else {
-            currentTrackInfo = info
-        }
-        
-        if isPlaying {
-            startProgressTimer()
-        } else {
-            stopProgressTimer()
+            if hasChanged {
+                self.lastMusicInfo = currentInfo
+                self.currentMusicInfo = result
+                self.lastSentElapsedTime = currentElapsedTime
+                self.lastSentIsPlaying = isPlaying
+                self.sendEvent(sink, result, throttle: true)
+            } else {
+                self.currentMusicInfo = result
+            }
+            
+            if isPlaying {
+                self.startProgressTimer()
+            } else {
+                self.stopProgressTimer()
+            }
         }
     }
 
     private func handlePlaybackState(_ playbackState: Int?) {
-        guard let sink = eventSink, let info = currentTrackInfo else {
-            return
-        }
+        playerQueue.async { [weak self] in
+            guard let self = self else { return }
+            guard let sink = self.eventSink, let info = self.currentMusicInfo else {
+                return
+            }
 
-        let isPlaying = playbackState == 1
-        let currentElapsedTime = calculateCurrentElapsedTime(isPlaying: isPlaying)
+            let isPlaying = playbackState == 1
+            
+            if isPlaying != self.lastSentIsPlaying {
+                if isPlaying {
+                    self.startProgressTimer()
+                } else {
+                    let currentElapsedTime: Double
+                    if let startTime = self.startTime {
+                        currentElapsedTime = Date().timeIntervalSince(startTime) * 1_000.0
+                    } else {
+                        currentElapsedTime = self.pausedElapsedTime * 1_000.0
+                    }
+                    self.pausedElapsedTime = currentElapsedTime / 1_000.0
+                    self.stopProgressTimer()
+                }
+            }
+            
+            let currentElapsedTime: Double
+            if isPlaying, let startTime = self.startTime {
+                currentElapsedTime = Date().timeIntervalSince(startTime) * 1_000.0
+            } else {
+                currentElapsedTime = self.pausedElapsedTime * 1_000.0
+            }
 
-        if shouldSendElapsedTimeUpdate(currentElapsedTime) {
-            let updatedInfo = buildEventInfo(from: info, isPlaying: isPlaying, elapsedTime: currentElapsedTime)
-            lastSentElapsedTime = currentElapsedTime
-            lastSentIsPlaying = isPlaying
-            sendEvent(sink, updatedInfo, throttle: true)
+            let elapsedTimeChanged = abs(currentElapsedTime - self.lastSentElapsedTime) > 100
+
+            if elapsedTimeChanged {
+                var updatedInfo = info
+                updatedInfo["elapsedTime"] = max(0, currentElapsedTime)
+                updatedInfo["isPlaying"] = isPlaying
+                self.lastSentElapsedTime = currentElapsedTime
+                self.lastSentIsPlaying = isPlaying
+                self.sendEvent(sink, updatedInfo, throttle: true)
+            }
         }
     }
 
@@ -308,46 +318,16 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
         }
     }
 
-    private func calculateCurrentElapsedTime(isPlaying: Bool) -> Double {
-        if isPlaying, let startTime = startTime {
-            return Date().timeIntervalSince(startTime) * Self.secondsToMillis
-        } else {
-            return pausedElapsedTime
-        }
-    }
-
-    private func shouldSendElapsedTimeUpdate(_ currentElapsedTime: Double) -> Bool {
-        return abs(currentElapsedTime - lastSentElapsedTime) > Self.timeChangeThreshold
-    }
-
-    private func buildEventInfo(from info: TrackInfo, isPlaying: Bool, elapsedTime: Double) -> [String: Any] {
-        var result: [String: Any] = [
-            "title": info.title ?? "",
-            "artist": info.artist ?? "",
-            "album": info.album ?? "",
-            "duration": (info.durationMicros ?? 0) / Self.microsToSeconds * Self.secondsToMillis,
-            "elapsedTime": max(0, elapsedTime),
-            "isPlaying": isPlaying,
-            "artworkUrl": "",
-            "bundleIdentifier": info.bundleIdentifier ?? "",
-            "applicationName": info.applicationName ?? "",
-        ]
-
-        if let artworkDataBase64 = info.artworkDataBase64, !artworkDataBase64.isEmpty {
-            result["artworkUrl"] = "data:\(info.artworkMimeType ?? "image/png");base64,\(artworkDataBase64)"
-        }
-
-        return result
-    }
-
-    private func sendEvent(_ sink: @escaping FlutterEventSink, _ event: Any?, throttle: Bool = true, forceUpdate: Bool = false) {
+    private func sendEvent(_ sink: @escaping FlutterEventSink, _ event: Any?, throttle: Bool = true) {
         guard throttle else {
             DispatchQueue.main.async {
                 sink(event)
                 if let eventDict = event as? [String: Any] {
-                    var userInfo = eventDict
-                    userInfo["forceUpdate"] = forceUpdate
-                    NotificationCenter.default.post(name: self.musicInfoNotificationName, object: nil, userInfo: userInfo)
+                    NotificationCenter.default.post(
+                        name: NSNotification.Name("com.system_music_monitor.musicInfoDidChange"),
+                        object: nil,
+                        userInfo: eventDict
+                    )
                 }
             }
             return
@@ -360,7 +340,7 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
             let timeSinceLastUpdate = now.timeIntervalSince(self.lastUpdateTime)
             
             if timeSinceLastUpdate < self.updateThrottleInterval {
-                self.pendingEvent = (sink, event, forceUpdate)
+                self.pendingEvent = (sink, event)
                 
                 if self.pendingWorkItem == nil {
                     let workItem = DispatchWorkItem { [weak self] in
@@ -370,9 +350,11 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
                             DispatchQueue.main.async {
                                 pending.sink(pending.event)
                                 if let eventDict = pending.event as? [String: Any] {
-                                    var userInfo = eventDict
-                                    userInfo["forceUpdate"] = pending.forceUpdate
-                                    NotificationCenter.default.post(name: self.musicInfoNotificationName, object: nil, userInfo: userInfo)
+                                    NotificationCenter.default.post(
+                                        name: NSNotification.Name("com.system_music_monitor.musicInfoDidChange"),
+                                        object: nil,
+                                        userInfo: eventDict
+                                    )
                                 }
                             }
                             self.pendingEvent = nil
@@ -388,9 +370,11 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
                 DispatchQueue.main.async {
                     sink(event)
                     if let eventDict = event as? [String: Any] {
-                        var userInfo = eventDict
-                        userInfo["forceUpdate"] = forceUpdate
-                        NotificationCenter.default.post(name: self.musicInfoNotificationName, object: nil, userInfo: userInfo)
+                        NotificationCenter.default.post(
+                            name: NSNotification.Name("com.system_music_monitor.musicInfoDidChange"),
+                            object: nil,
+                            userInfo: eventDict
+                        )
                     }
                 }
             }
@@ -401,8 +385,11 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
         if progressTimer != nil {
             return
         }
-        progressTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            self?.updateProgress()
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.progressTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+                self?.updateProgress()
+            }
         }
     }
 
@@ -412,16 +399,25 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
     }
 
     private func updateProgress() {
-        guard let sink = eventSink,
-              let info = currentTrackInfo else {
+        guard let sink = eventSink, let info = currentMusicInfo else {
             return
         }
 
-        let isPlaying = info.isPlaying ?? false
-        let currentElapsedTime = calculateCurrentElapsedTime(isPlaying: isPlaying)
+        let isPlaying = info["isPlaying"] as? Bool ?? false
+        let currentElapsedTime: Double
+        
+        if isPlaying, let startTime = startTime {
+            currentElapsedTime = Date().timeIntervalSince(startTime) * 1_000.0
+        } else {
+            currentElapsedTime = pausedElapsedTime * 1_000.0
+        }
 
-        if shouldSendElapsedTimeUpdate(currentElapsedTime) {
-            let updatedInfo = buildEventInfo(from: info, isPlaying: isPlaying, elapsedTime: currentElapsedTime)
+        let elapsedTimeChanged = abs(currentElapsedTime - lastSentElapsedTime) > 100
+
+        if elapsedTimeChanged {
+            var updatedInfo = info
+            updatedInfo["elapsedTime"] = max(0, currentElapsedTime)
+            updatedInfo["isPlaying"] = isPlaying
             lastSentElapsedTime = currentElapsedTime
             lastSentIsPlaying = isPlaying
             sendEvent(sink, updatedInfo, throttle: true)
@@ -430,8 +426,6 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
 
     deinit {
         stopProgressTimer()
-        mediaController?.stopListening()
-        mediaController = nil
         pendingWorkItem?.cancel()
         pendingWorkItem = nil
         pendingEvent = nil

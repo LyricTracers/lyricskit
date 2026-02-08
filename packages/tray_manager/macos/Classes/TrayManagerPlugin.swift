@@ -34,36 +34,12 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
     var popover: NSPopover?
     var popoverContentViewController: PopoverContentViewController?
     var isPopoverShown: Bool = false
-    private var musicInfoObserver: NSObjectProtocol?
     
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(name: "tray_manager", binaryMessenger: registrar.messenger)
         let instance = TrayManagerPlugin()
         instance.channel = channel
         registrar.addMethodCallDelegate(instance, channel: channel)
-    }
-    
-    private func setupMusicInfoObserver() {
-        if musicInfoObserver != nil {
-            return
-        }
-        
-        musicInfoObserver = NotificationCenter.default.addObserver(
-            forName: NSNotification.Name("com.system_music_monitor.musicInfoDidChange"),
-            object: nil,
-            queue: .main
-        ) { [weak self] notification in
-            guard let self = self,
-                  let userInfo = notification.userInfo as? [String: Any] else {
-                return
-            }
-            
-            let forceUpdate = userInfo["forceUpdate"] as? Bool ?? false
-            
-            if self.isPopoverShown || forceUpdate {
-                self.updatePopoverFromMusicInfo(userInfo)
-            }
-        }
     }
     
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -359,8 +335,6 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
         trayIcon?.setPopover(popover)
         trayIcon?.setMenu(trayMenu)
         
-        setupMusicInfoObserver()
-        
         result(true)
     }
     
@@ -370,10 +344,6 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
     }
     
     public func updateMusicPlayerArtwork(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        guard isPopoverShown else {
-            result(true)
-            return
-        }
         
         guard let args = call.arguments as? [String: Any],
               let base64Artwork = args["base64Artwork"] as? String else {
@@ -392,11 +362,6 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
     }
     
     public func updateMusicPlayerInfo(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        guard isPopoverShown else {
-            result(true)
-            return
-        }
-        
         guard let args = call.arguments as? [String: Any],
               let title = args["title"] as? String,
               let artist = args["artist"] as? String else {
@@ -410,10 +375,6 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
     }
     
     public func updateMusicPlayerProgress(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        guard isPopoverShown else {
-            result(true)
-            return
-        }
         
         guard let args = call.arguments as? [String: Any],
               let currentTime = args["currentTime"] as? Double,
@@ -429,10 +390,6 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
     }
     
     public func updateMusicPlayerPlayState(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-        guard isPopoverShown else {
-            result(true)
-            return
-        }
         
         guard let args = call.arguments as? [String: Any],
               let isPlaying = args["isPlaying"] as? Bool else {
@@ -480,9 +437,6 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
     }
     
     deinit {
-        if let observer = musicInfoObserver {
-            NotificationCenter.default.removeObserver(observer)
-        }
     }
     
     // NSMenuDelegate

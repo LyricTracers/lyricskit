@@ -223,38 +223,74 @@ public final class MediaController {
     }
 
     public func play() {
-        DispatchQueue.global(qos: .userInitiated).async {
-            self.runPerlCommand(arguments: ["play"])
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result = self?.runPerlCommand(arguments: ["play"])
+            if let error = result?.error, !error.isEmpty {
+                print("MediaController play error: \(error)")
+            }
+            if let status = result?.terminationStatus, status != 0 {
+                print("MediaController play terminated with status: \(status)")
+            }
         }
     }
 
     public func pause() {
-        DispatchQueue.global(qos: .userInitiated).async {
-            self.runPerlCommand(arguments: ["pause"])
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result = self?.runPerlCommand(arguments: ["pause"])
+            if let error = result?.error, !error.isEmpty {
+                print("MediaController pause error: \(error)")
+            }
+            if let status = result?.terminationStatus, status != 0 {
+                print("MediaController pause terminated with status: \(status)")
+            }
         }
     }
 
     public func togglePlayPause() {
-        DispatchQueue.global(qos: .userInitiated).async {
-            self.runPerlCommand(arguments: ["toggle_play_pause"])
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result = self?.runPerlCommand(arguments: ["toggle_play_pause"])
+            if let error = result?.error, !error.isEmpty {
+                print("MediaController togglePlayPause error: \(error)")
+            }
+            if let status = result?.terminationStatus, status != 0 {
+                print("MediaController togglePlayPause terminated with status: \(status)")
+            }
         }
     }
 
     public func nextTrack() {
-        DispatchQueue.global(qos: .userInitiated).async {
-            self.runPerlCommand(arguments: ["next_track"])
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result = self?.runPerlCommand(arguments: ["next_track"])
+            if let error = result?.error, !error.isEmpty {
+                print("MediaController nextTrack error: \(error)")
+            }
+            if let status = result?.terminationStatus, status != 0 {
+                print("MediaController nextTrack terminated with status: \(status)")
+            }
         }
     }
 
     public func previousTrack() {
-        DispatchQueue.global(qos: .userInitiated).async {
-            self.runPerlCommand(arguments: ["previous_track"])
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result = self?.runPerlCommand(arguments: ["previous_track"])
+            if let error = result?.error, !error.isEmpty {
+                print("MediaController previousTrack error: \(error)")
+            }
+            if let status = result?.terminationStatus, status != 0 {
+                print("MediaController previousTrack terminated with status: \(status)")
+            }
         }
     }
 
     public func stop() {
-        DispatchQueue.global(qos: .userInitiated).async {
-            self.runPerlCommand(arguments: ["stop"])
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let result = self?.runPerlCommand(arguments: ["stop"])
+            if let error = result?.error, !error.isEmpty {
+                print("MediaController stop error: \(error)")
+            }
+            if let status = result?.terminationStatus, status != 0 {
+                print("MediaController stop terminated with status: \(status)")
+            }
         }
     }
 
