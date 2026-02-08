@@ -1,5 +1,6 @@
 import '../core/lyrics.dart';
 import '../model/lyrics_search_request.dart';
+import '../provider/lyrics_provider_selection.dart';
 
 class CacheKeyInfo {
   final String cacheKey;
@@ -28,6 +29,10 @@ class CacheKeyInfo {
       artist: artist,
       providerType: providerType,
     );
+  }
+
+  LyricsProviderType? get providerTypeEnum {
+    return LyricsProviderType.fromString(providerType);
   }
 }
 
