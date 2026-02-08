@@ -15,6 +15,7 @@ public class PopoverContentViewController: NSViewController {
     private var previousButton: NSButton!
     private var playPauseButton: NSButton!
     private var nextButton: NSButton!
+    private var restartButton: NSButton!
     private var progressSlider: NSSlider!
     private var currentTimeLabel: NSTextField!
     private var totalTimeLabel: NSTextField!
@@ -26,10 +27,12 @@ public class PopoverContentViewController: NSViewController {
     private var actionButtonsStackView: NSStackView!
     private var fullscreenButton: NSButton!
     private var quitButton: NSButton!
+    private var defaultArtwork: NSImage?
     
     private var onPlayPause: (() -> Void)?
     private var onPrevious: (() -> Void)?
     private var onNext: (() -> Void)?
+    private var onRestart: (() -> Void)?
     private var onFullscreen: (() -> Void)?
     private var onQuit: (() -> Void)?
     
@@ -75,51 +78,8 @@ public class PopoverContentViewController: NSViewController {
         
         setupUI(in: containerView)
         setupConstraints(in: mainView, containerView: containerView)
-        setDefaultArtwork()
     }
-    
-    private func setDefaultArtwork() {
-        let defaultImage = createDefaultArtwork()
-        setArtwork(defaultImage)
-    }
-    
-    private func createDefaultArtwork() -> NSImage {
-        let size = NSSize(width: 90, height: 90)
-        let image = NSImage(size: size)
-        image.lockFocus()
-        
-        let rect = NSRect(origin: .zero, size: size)
-        let path = NSBezierPath(roundedRect: rect, xRadius: 10, yRadius: 10)
-        
-        let gradient = NSGradient(colors: [
-            NSColor.systemBlue.withAlphaComponent(0.6),
-            NSColor.systemPurple.withAlphaComponent(0.4)
-        ], atLocations: [0.0, 1.0], colorSpace: .deviceRGB)
-        gradient?.draw(in: rect, angle: 135)
-        
-        path.fill()
-        
-        NSColor.white.withAlphaComponent(0.9).setFill()
-        let musicNotePath = NSBezierPath()
-        
-        let centerX = size.width / 2
-        let centerY = size.height / 2
-        let noteSize: CGFloat = 24
-        
-        musicNotePath.move(to: NSPoint(x: centerX - noteSize * 0.4, y: centerY + noteSize * 0.3))
-        musicNotePath.line(to: NSPoint(x: centerX - noteSize * 0.4, y: centerY - noteSize * 0.3))
-        musicNotePath.line(to: NSPoint(x: centerX - noteSize * 0.2, y: centerY - noteSize * 0.3))
-        musicNotePath.line(to: NSPoint(x: centerX - noteSize * 0.2, y: centerY + noteSize * 0.1))
-        musicNotePath.line(to: NSPoint(x: centerX + noteSize * 0.2, y: centerY + noteSize * 0.1))
-        musicNotePath.line(to: NSPoint(x: centerX + noteSize * 0.2, y: centerY - noteSize * 0.3))
-        musicNotePath.line(to: NSPoint(x: centerX + noteSize * 0.4, y: centerY - noteSize * 0.3))
-        musicNotePath.line(to: NSPoint(x: centerX + noteSize * 0.4, y: centerY + noteSize * 0.3))
-        musicNotePath.close()
-        musicNotePath.fill()
-        
-        image.unlockFocus()
-        return image
-    }
+
     
     private func setupUI(in containerView: NSView) {
         artworkImageView = NSImageView()
@@ -217,7 +177,7 @@ public class PopoverContentViewController: NSViewController {
         
         actionButtonsStackView = NSStackView()
         actionButtonsStackView.orientation = .horizontal
-        actionButtonsStackView.spacing = 80
+        actionButtonsStackView.spacing = 30
         actionButtonsStackView.alignment = .centerY
         actionButtonsStackView.distribution = .equalSpacing
         actionButtonsStackView.translatesAutoresizingMaskIntoConstraints = false
@@ -242,7 +202,7 @@ public class PopoverContentViewController: NSViewController {
         fullscreenButton.target = self
         fullscreenButton.action = #selector(fullscreenButtonClicked)
         fullscreenButton.translatesAutoresizingMaskIntoConstraints = false
-        fullscreenButton.widthAnchor.constraint(equalToConstant: 100).isActive = true
+        fullscreenButton.widthAnchor.constraint(equalToConstant: 80).isActive = true
         fullscreenButton.heightAnchor.constraint(equalToConstant: 40).isActive = true
         actionButtonsStackView.addArrangedSubview(fullscreenButton)
         
@@ -265,9 +225,32 @@ public class PopoverContentViewController: NSViewController {
         quitButton.target = self
         quitButton.action = #selector(quitButtonClicked)
         quitButton.translatesAutoresizingMaskIntoConstraints = false
-        quitButton.widthAnchor.constraint(equalToConstant: 100).isActive = true
+        quitButton.widthAnchor.constraint(equalToConstant: 80).isActive = true
         quitButton.heightAnchor.constraint(equalToConstant: 40).isActive = true
         actionButtonsStackView.addArrangedSubview(quitButton)
+        
+        restartButton = NSButton()
+        if #available(macOS 11.0, *) {
+            if let image = NSImage(systemSymbolName: "arrow.counterclockwise.circle.fill", accessibilityDescription: "Restart") {
+                image.isTemplate = true
+                restartButton.image = image
+                restartButton.imageScaling = .scaleNone
+            }
+        } else {
+            restartButton.title = "↺"
+        }
+        restartButton.bezelStyle = .shadowlessSquare
+        restartButton.isBordered = false
+        restartButton.wantsLayer = true
+        restartButton.layer?.cornerRadius = 8
+        restartButton.layer?.backgroundColor = NSColor.systemGreen.withAlphaComponent(0.8).cgColor
+        restartButton.refusesFirstResponder = true
+        restartButton.target = self
+        restartButton.action = #selector(restartButtonClicked)
+        restartButton.translatesAutoresizingMaskIntoConstraints = false
+        restartButton.widthAnchor.constraint(equalToConstant: 80).isActive = true
+        restartButton.heightAnchor.constraint(equalToConstant: 40).isActive = true
+        actionButtonsStackView.insertArrangedSubview(restartButton, at: 1)
     }
     
     @available(macOS 11.0, *)
@@ -378,6 +361,10 @@ public class PopoverContentViewController: NSViewController {
         onNext?()
     }
     
+    @objc private func restartButtonClicked() {
+        onRestart?()
+    }
+    
     @objc private func fullscreenButtonClicked() {
         onFullscreen?()
     }
@@ -386,9 +373,14 @@ public class PopoverContentViewController: NSViewController {
         onQuit?()
     }
     
+    public func setDefaultArtwork(_ image: NSImage?) {
+        defaultArtwork = image
+    }
+    
     public func setArtwork(_ image: NSImage?) {
-        artworkImageView?.image = image
-        if let image = image {
+        let artworkImage = image ?? defaultArtwork
+        artworkImageView?.image = artworkImage
+        if let image = artworkImage {
             let blurredImage = applyBlur(to: image, radius: 20)
             backgroundImageView?.image = blurredImage
             
@@ -530,6 +522,10 @@ public class PopoverContentViewController: NSViewController {
     
     public func setOnNext(_ callback: @escaping () -> Void) {
         onNext = callback
+    }
+    
+    public func setOnRestart(_ callback: @escaping () -> Void) {
+        onRestart = callback
     }
     
     public func setOnFullscreen(_ callback: @escaping () -> Void) {

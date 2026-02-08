@@ -20,6 +20,7 @@ const kEventOnTrayMenuItemClick = 'onTrayMenuItemClick';
 const kEventOnMusicPlayerPlayPause = 'onMusicPlayerPlayPause';
 const kEventOnMusicPlayerPrevious = 'onMusicPlayerPrevious';
 const kEventOnMusicPlayerNext = 'onMusicPlayerNext';
+const kEventOnMusicPlayerRestart = 'onMusicPlayerRestart';
 const kEventOnMusicPlayerFullscreen = 'onMusicPlayerFullscreen';
 const kEventOnMusicPlayerQuit = 'onMusicPlayerQuit';
 
@@ -59,6 +60,9 @@ class TrayManager {
             break;
           case kEventOnMusicPlayerNext:
             listener.onMusicPlayerNext();
+            break;
+          case kEventOnMusicPlayerRestart:
+            listener.onMusicPlayerRestart();
             break;
           case kEventOnMusicPlayerFullscreen:
             listener.onMusicPlayerFullscreen();
@@ -321,13 +325,19 @@ class TrayManager {
   /// When the popover is set, left-clicking the tray icon will show it,
   /// and right-clicking will show the context menu.
   ///
+  /// [defaultArtwork] is the base64 encoded default artwork image.
+  ///
   /// @platforms macos
-  Future<void> setMusicPlayerPopover() async {
+  Future<void> setMusicPlayerPopover({String? defaultArtwork}) async {
     if (defaultTargetPlatform != TargetPlatform.macOS) {
       throw UnsupportedError(
           'setMusicPlayerPopover is only supported on macOS');
     }
-    await _channel.invokeMethod('setMusicPlayerPopover');
+    final Map<String, dynamic> arguments = {};
+    if (defaultArtwork != null) {
+      arguments['defaultArtwork'] = defaultArtwork;
+    }
+    await _channel.invokeMethod('setMusicPlayerPopover', arguments);
   }
 
   /// Pops up the music player popover.

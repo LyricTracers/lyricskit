@@ -9,6 +9,7 @@ let kEventOnTrayMenuItemClick = "onTrayMenuItemClick"
 let kEventOnMusicPlayerPlayPause = "onMusicPlayerPlayPause"
 let kEventOnMusicPlayerPrevious = "onMusicPlayerPrevious"
 let kEventOnMusicPlayerNext = "onMusicPlayerNext"
+let kEventOnMusicPlayerRestart = "onMusicPlayerRestart"
 let kEventOnMusicPlayerFullscreen = "onMusicPlayerFullscreen"
 let kEventOnMusicPlayerQuit = "onMusicPlayerQuit"
 
@@ -309,6 +310,10 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
                 self?.channel.invokeMethod(kEventOnMusicPlayerNext, arguments: nil, result: nil)
             }
             
+            popoverContentViewController?.setOnRestart { [weak self] in
+                self?.channel.invokeMethod(kEventOnMusicPlayerRestart, arguments: nil, result: nil)
+            }
+            
             popoverContentViewController?.setOnFullscreen { [weak self] in
                 self?.channel.invokeMethod(kEventOnMusicPlayerFullscreen, arguments: nil, result: nil)
             }
@@ -316,6 +321,13 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
             popoverContentViewController?.setOnQuit { [weak self] in
                 self?.channel.invokeMethod(kEventOnMusicPlayerQuit, arguments: nil, result: nil)
             }
+        }
+        
+        if let defaultArtwork = call.arguments as? [String: Any],
+           let base64Artwork = defaultArtwork["defaultArtwork"] as? String,
+           let imageData = Data(base64Encoded: base64Artwork, options: .ignoreUnknownCharacters),
+           let image = NSImage(data: imageData) {
+            popoverContentViewController?.setDefaultArtwork(image)
         }
         
         popover?.contentViewController = popoverContentViewController
@@ -345,13 +357,20 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
     
     public func updateMusicPlayerArtwork(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         
-        guard let args = call.arguments as? [String: Any],
-              let base64Artwork = args["base64Artwork"] as? String else {
+        guard let args = call.arguments as? [String: Any] else {
             result(FlutterError(code: "INVALID_ARGUMENTS", message: "Invalid arguments", details: nil))
             return
         }
         
-        guard let imageData = Data(base64Encoded: base64Artwork, options: .ignoreUnknownCharacters),
+        let base64Artwork = args["base64Artwork"] as? String
+        
+        if base64Artwork == nil || base64Artwork?.isEmpty == true {
+            popoverContentViewController?.setArtwork(nil)
+            result(true)
+            return
+        }
+        
+        guard let imageData = Data(base64Encoded: base64Artwork!, options: .ignoreUnknownCharacters),
               let image = NSImage(data: imageData) else {
             result(FlutterError(code: "INVALID_IMAGE", message: "Failed to create image from base64", details: nil))
             return
