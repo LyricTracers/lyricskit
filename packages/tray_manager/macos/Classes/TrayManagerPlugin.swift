@@ -386,6 +386,7 @@ public class TrayManagerPlugin: NSObject, FlutterPlugin, NSMenuDelegate {
         popoverContentViewController?.setCurrentTime(currentTime)
         popoverContentViewController?.setTotalTime(totalTime)
         popoverContentViewController?.setProgress(currentTime)
+        
         result(true)
     }
     
