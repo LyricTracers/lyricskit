@@ -115,7 +115,7 @@ public class FlutterNativeSplashPlugin: NSObject, FlutterPlugin {
             animationContainer.centerXAnchor.constraint(equalTo: splashView.centerXAnchor),
             animationContainer.centerYAnchor.constraint(equalTo: splashView.centerYAnchor),
             label.centerXAnchor.constraint(equalTo: splashView.centerXAnchor),
-            label.bottomAnchor.constraint(equalTo: splashView.bottomAnchor, constant: -80),
+            label.bottomAnchor.constraint(equalTo: animationContainer.bottomAnchor, constant: 20),
         ])
         
         splashView.frame = contentView.bounds
