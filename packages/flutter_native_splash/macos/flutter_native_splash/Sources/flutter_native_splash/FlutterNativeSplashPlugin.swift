@@ -13,6 +13,10 @@ public class FlutterNativeSplashPlugin: NSObject, FlutterPlugin {
     private var text: String?
     private var textColor: NSColor?
     
+    private let windowPositionKey = "windowPosition"
+    private let windowSizeKey = "windowSize"
+    private var windowObservations: [NSObjectProtocol]?
+    
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(name: "flutter_native_splash", binaryMessenger: registrar.messenger)
         let instance = FlutterNativeSplashPlugin()
@@ -138,23 +142,34 @@ public class FlutterNativeSplashPlugin: NSObject, FlutterPlugin {
             window.styleMask.remove(.fullSizeContentView)
         }
         
-        if let windowWidth = Bundle.main.infoDictionary?["NSWindowWidth"] as? Double {
-            window.setContentSize(NSSize(width: windowWidth, height: window.frame.height))
-        }
+        let defaults = UserDefaults.standard
         
-        if let windowHeight = Bundle.main.infoDictionary?["NSWindowHeight"] as? Double {
-            window.setContentSize(NSSize(width: window.frame.width, height: windowHeight))
-        }
+        let savedWidth = defaults.double(forKey: windowSizeKey + "_width")
+        let savedHeight = defaults.double(forKey: windowSizeKey + "_height")
+        let savedX = defaults.double(forKey: windowPositionKey + "_x")
+        let savedY = defaults.double(forKey: windowPositionKey + "_y")
         
-        if let windowMinimumWidth = Bundle.main.infoDictionary?["NSWindowMinimumWidth"] as? Double {
-            window.minSize = NSSize(width: windowMinimumWidth, height: window.minSize.height)
-        }
-        
-        if let windowMinimumHeight = Bundle.main.infoDictionary?["NSWindowMinimumHeight"] as? Double {
-            window.minSize = NSSize(width: window.minSize.width, height: windowMinimumHeight)
-        }
-        
-        if let centerWindow = Bundle.main.infoDictionary?["NSCenterWindow"] as? String, centerWindow == "1" {
+        if savedWidth > 0 && savedHeight > 0 {
+            window.setContentSize(NSSize(width: savedWidth, height: savedHeight))
+            
+            if savedX > 0 && savedY > 0 {
+                window.setFrameOrigin(NSPoint(x: savedX, y: savedY))
+            } else {
+                window.center()
+            }
+        } else {
+            var finalWidth: CGFloat = 800
+            var finalHeight: CGFloat = 600
+            
+            if let windowWidth = Bundle.main.infoDictionary?["NSWindowWidth"] as? Double {
+                finalWidth = windowWidth
+            }
+            if let windowHeight = Bundle.main.infoDictionary?["NSWindowHeight"] as? Double {
+                finalHeight = windowHeight
+            }
+            
+            window.setContentSize(NSSize(width: finalWidth, height: finalHeight))
+            
             window.center()
         }
         
@@ -168,6 +183,49 @@ public class FlutterNativeSplashPlugin: NSObject, FlutterPlugin {
         window.standardWindowButton(.closeButton)?.isHidden = !windowButtonVisibility
         window.standardWindowButton(.miniaturizeButton)?.isHidden = !windowButtonVisibility
         window.standardWindowButton(.zoomButton)?.isHidden = !windowButtonVisibility
+        
+        setupWindowObservers(window)
+        saveWindowPositionAndSize(window)
+    }
+    
+    private func setupWindowObservers(_ window: NSWindow) {
+        removeWindowObservers()
+        
+        let moveObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didMoveNotification,
+            object: window,
+            queue: .main,
+            using: { [weak self] _ in
+                self?.saveWindowPositionAndSize(window)
+            }
+        )
+        
+        let resizeObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didResizeNotification,
+            object: window,
+            queue: .main,
+            using: { [weak self] _ in
+                self?.saveWindowPositionAndSize(window)
+            }
+        )
+        
+        windowObservations = [moveObserver, resizeObserver]
+    }
+    
+    private func removeWindowObservers() {
+        windowObservations?.forEach { observer in
+            NotificationCenter.default.removeObserver(observer)
+        }
+        windowObservations = nil
+    }
+    
+    private func saveWindowPositionAndSize(_ window: NSWindow) {
+        let defaults = UserDefaults.standard
+        let frame = window.frame
+        defaults.set(frame.origin.x, forKey: windowPositionKey + "_x")
+        defaults.set(frame.origin.y, forKey: windowPositionKey + "_y")
+        defaults.set(frame.size.width, forKey: windowSizeKey + "_width")
+        defaults.set(frame.size.height, forKey: windowSizeKey + "_height")
     }
     
     private func getBackgroundImage() -> NSImage? {
