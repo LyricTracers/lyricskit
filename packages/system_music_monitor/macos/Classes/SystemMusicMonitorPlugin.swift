@@ -277,7 +277,7 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
             let elapsedTimeChanged = abs(currentElapsedTime - self.lastSentElapsedTime) > 100
 
             if elapsedTimeChanged {
-                var updatedInfo = info
+                var updatedInfo: [String: Any] = info ?? [:]
                 updatedInfo["elapsedTime"] = max(0, currentElapsedTime)
                 updatedInfo["isPlaying"] = isPlaying
                 self.lastSentElapsedTime = currentElapsedTime
@@ -318,10 +318,11 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
                 guard let sink = self.eventSink else { return }
                 sink(event)
                 if let eventDict = event as? [String: Any] {
+                    let capturedEventDict = eventDict
                     NotificationCenter.default.post(
                         name: NSNotification.Name("com.system_music_monitor.musicInfoDidChange"),
                         object: nil,
-                        userInfo: eventDict
+                        userInfo: capturedEventDict
                     )
                 }
             }
@@ -345,10 +346,11 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
                             DispatchQueue.main.async {
                                 sink(pending)
                                 if let eventDict = pending as? [String: Any] {
+                                    let capturedEventDict = eventDict
                                     NotificationCenter.default.post(
                                         name: NSNotification.Name("com.system_music_monitor.musicInfoDidChange"),
                                         object: nil,
-                                        userInfo: eventDict
+                                        userInfo: capturedEventDict
                                     )
                                 }
                             }
@@ -367,10 +369,11 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
                     guard let sink = self.eventSink else { return }
                     sink(event)
                     if let eventDict = event as? [String: Any] {
+                        let capturedEventDict = eventDict
                         NotificationCenter.default.post(
                             name: NSNotification.Name("com.system_music_monitor.musicInfoDidChange"),
                             object: nil,
-                            userInfo: eventDict
+                            userInfo: capturedEventDict
                         )
                     }
                 }
@@ -412,7 +415,7 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
         let elapsedTimeChanged = abs(currentElapsedTime - lastSentElapsedTime) > 100
 
         if elapsedTimeChanged {
-            var updatedInfo = info
+            var updatedInfo: [String: Any] = info ?? [:]
             updatedInfo["elapsedTime"] = max(0, currentElapsedTime)
             updatedInfo["isPlaying"] = isPlaying
             lastSentElapsedTime = currentElapsedTime

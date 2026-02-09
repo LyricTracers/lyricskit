@@ -167,7 +167,7 @@ public final class MediaController {
                 self.dataBuffer.removeSubrange(0 ..< range.upperBound)
 
                 if !lineData.isEmpty {
-                    processIncomingLine(lineData)
+                    self.processIncomingLine(lineData, userInfo: nil)
                 }
             }
         }
