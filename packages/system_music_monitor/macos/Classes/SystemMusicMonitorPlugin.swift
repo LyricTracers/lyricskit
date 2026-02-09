@@ -277,7 +277,10 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
             let elapsedTimeChanged = abs(currentElapsedTime - self.lastSentElapsedTime) > 100
 
             if elapsedTimeChanged {
-                var updatedInfo: [String: Any] = info ?? [:]
+                var updatedInfo: [String: Any] = [:]
+                for (key, value) in info {
+                    updatedInfo[key] = value
+                }
                 updatedInfo["elapsedTime"] = max(0, currentElapsedTime)
                 updatedInfo["isPlaying"] = isPlaying
                 self.lastSentElapsedTime = currentElapsedTime
@@ -415,7 +418,10 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
         let elapsedTimeChanged = abs(currentElapsedTime - lastSentElapsedTime) > 100
 
         if elapsedTimeChanged {
-            var updatedInfo: [String: Any] = info ?? [:]
+            var updatedInfo: [String: Any] = [:]
+            for (key, value) in info {
+                updatedInfo[key] = value
+            }
             updatedInfo["elapsedTime"] = max(0, currentElapsedTime)
             updatedInfo["isPlaying"] = isPlaying
             lastSentElapsedTime = currentElapsedTime
