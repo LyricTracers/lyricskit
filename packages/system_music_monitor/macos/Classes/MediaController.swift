@@ -201,13 +201,16 @@ public final class MediaController {
                 } else {
                     trackInfo = try JSONDecoder().decode(TrackInfo.self, from: JSONSerialization.data(withJSONObject: payload))
                 }
+                let capturedTrackInfo = trackInfo
+                let capturedUserInfo = userInfo
                 DispatchQueue.main.async { [weak self] in
-                    self?.onTrackInfoReceived?(trackInfo, userInfo)
+                    self?.onTrackInfoReceived?(capturedTrackInfo, capturedUserInfo)
                 }
             } else if notificationName == "kMRMediaRemoteNowPlayingApplicationPlaybackStateDidChangeNotification" {
                 let playbackState = payload["playbackState"] as? Int
+                let capturedPlaybackState = playbackState
                 DispatchQueue.main.async { [weak self] in
-                    self?.onPlaybackStateReceived?(playbackState)
+                    self?.onPlaybackStateReceived?(capturedPlaybackState)
                 }
             }
         } catch {
@@ -299,9 +302,10 @@ public final class MediaController {
             let result = self?.runPerlCommand(arguments: ["update_player_state"])
             if let output = result?.output, !output.isEmpty {
                 let lines = output.components(separatedBy: .newlines)
+                let capturedUserInfo = userInfo
                 for line in lines {
                     if let data = line.data(using: .utf8) {
-                        self?.processIncomingLine(data, userInfo: userInfo)
+                        self?.processIncomingLine(data, userInfo: capturedUserInfo)
                     }
                 }
             }
