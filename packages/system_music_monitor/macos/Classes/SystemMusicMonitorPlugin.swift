@@ -18,7 +18,7 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
     private let updateQueue = DispatchQueue(label: "com.system_music_monitor.update", qos: .userInitiated)
     private var lastUpdateTime: Date = Date.distantPast
     private let updateThrottleInterval: TimeInterval = 0.3
-    private var pendingEvent: (sink: FlutterEventSink, event: Any?)?
+    private var pendingEvent: Any?
     private var pendingWorkItem: DispatchWorkItem?
 
     public static func register(with registrar: FlutterPluginRegistrar) {
@@ -148,16 +148,13 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
     private func handleTrackInfo(_ trackInfo: TrackInfo?) {
         playerQueue.async { [weak self] in
             guard let self = self else { return }
-            guard let sink = self.eventSink else {
-                return
-            }
 
             guard let info = trackInfo else {
                 if !self.lastMusicInfo.isEmpty {
                     self.lastMusicInfo = [:]
                     self.currentMusicInfo = nil
                     self.stopProgressTimer()
-                    self.sendEvent(sink, nil, throttle: true)
+                    self.sendEvent(nil, throttle: true)
                 }
                 return
             }
@@ -233,7 +230,7 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
                 self.currentMusicInfo = result
                 self.lastSentElapsedTime = currentElapsedTime
                 self.lastSentIsPlaying = isPlaying
-                self.sendEvent(sink, result, throttle: true)
+                self.sendEvent(result, throttle: true)
             } else {
                 self.currentMusicInfo = result
             }
@@ -249,7 +246,7 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
     private func handlePlaybackState(_ playbackState: Int?) {
         playerQueue.async { [weak self] in
             guard let self = self else { return }
-            guard let sink = self.eventSink, let info = self.currentMusicInfo else {
+            guard let info = self.currentMusicInfo else {
                 return
             }
 
@@ -285,16 +282,12 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
                 updatedInfo["isPlaying"] = isPlaying
                 self.lastSentElapsedTime = currentElapsedTime
                 self.lastSentIsPlaying = isPlaying
-                self.sendEvent(sink, updatedInfo, throttle: true)
+                self.sendEvent(updatedInfo, throttle: true)
             }
         }
     }
 
     private func handleListenerTerminated() {
-        guard let sink = eventSink else {
-            return
-        }
-        
         let errorInfo: [String: Any] = [
             "title": "",
             "artist": "",
@@ -307,7 +300,7 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
             "errorMessage": "MediaRemote listener process was terminated"
         ]
         
-        sendEvent(sink, errorInfo, throttle: false)
+        sendEvent(errorInfo, throttle: false)
     }
 
     private func handleDecodingError(_ error: Error, _ data: Data) {
@@ -318,9 +311,11 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
         }
     }
 
-    private func sendEvent(_ sink: @escaping FlutterEventSink, _ event: Any?, throttle: Bool = true) {
+    private func sendEvent(_ event: Any?, throttle: Bool = true) {
         guard throttle else {
-            DispatchQueue.main.async {
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                guard let sink = self.eventSink else { return }
                 sink(event)
                 if let eventDict = event as? [String: Any] {
                     NotificationCenter.default.post(
@@ -340,17 +335,16 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
             let timeSinceLastUpdate = now.timeIntervalSince(self.lastUpdateTime)
             
             if timeSinceLastUpdate < self.updateThrottleInterval {
-                self.pendingEvent = (sink, event)
+                self.pendingEvent = event
                 
                 if self.pendingWorkItem == nil {
                     let workItem = DispatchWorkItem { [weak self] in
-                        guard let self = self else { return }
-                        guard let sink = self.eventSink else { return }
-                        if let pending = self.pendingEvent {
-                            self.lastUpdateTime = Date()
+                        guard let sink = self?.eventSink else { return }
+                        if let pending = self?.pendingEvent {
+                            self?.lastUpdateTime = Date()
                             DispatchQueue.main.async {
-                                sink(pending.event)
-                                if let eventDict = pending.event as? [String: Any] {
+                                sink(pending)
+                                if let eventDict = pending as? [String: Any] {
                                     NotificationCenter.default.post(
                                         name: NSNotification.Name("com.system_music_monitor.musicInfoDidChange"),
                                         object: nil,
@@ -358,9 +352,9 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
                                     )
                                 }
                             }
-                            self.pendingEvent = nil
+                            self?.pendingEvent = nil
                         }
-                        self.pendingWorkItem = nil
+                        self?.pendingWorkItem = nil
                     }
                     self.pendingWorkItem = workItem
                     let delay = self.updateThrottleInterval - timeSinceLastUpdate
@@ -368,7 +362,9 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
                 }
             } else {
                 self.lastUpdateTime = now
-                DispatchQueue.main.async {
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self else { return }
+                    guard let sink = self.eventSink else { return }
                     sink(event)
                     if let eventDict = event as? [String: Any] {
                         NotificationCenter.default.post(
@@ -400,7 +396,7 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
     }
 
     private func updateProgress() {
-        guard let sink = eventSink, let info = currentMusicInfo else {
+        guard let info = currentMusicInfo else {
             return
         }
 
@@ -421,7 +417,7 @@ public class SystemMusicMonitorPlugin: NSObject, FlutterPlugin, FlutterStreamHan
             updatedInfo["isPlaying"] = isPlaying
             lastSentElapsedTime = currentElapsedTime
             lastSentIsPlaying = isPlaying
-            sendEvent(sink, updatedInfo, throttle: true)
+            sendEvent(updatedInfo, throttle: true)
         }
     }
 
