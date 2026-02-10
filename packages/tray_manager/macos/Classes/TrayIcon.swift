@@ -332,12 +332,19 @@ public class TrayIcon: NSView, NSPopoverDelegate, NSMenuDelegate {
     
     public func setImage(_ image: NSImage, _ imagePosition: String) {
         if let button = statusItem?.button {
+            if useMarqueeMode {
+                marqueeTextField?.removeFromSuperview()
+                marqueeTextField = nil
+                useMarqueeMode = false
+            }
             if self.superview == nil {
                 button.addSubview(self)
             }
             button.image = image
             button.imagePosition = imagePosition == "right" ? NSControl.ImagePosition.imageRight : NSControl.ImagePosition.imageLeft
             self.frame = button.frame
+            statusItem?.length = NSStatusItem.variableLength
+            button.alignment = imagePosition == "right" ? .right : .left
         }
     }
     
