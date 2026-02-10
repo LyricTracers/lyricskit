@@ -16,15 +16,18 @@ dependencies:
   logger: ^2.6.2
   shared_preferences: ^2.3.5
   flutter_lyric:
-    path: packages/flutter_lyric
+    git:
+      url: https://git.nxcloud.club:12750/LyricTracers/flutter_lyric.git
+      ref: main
   archive_gbk:
     git:
-      url: https://git.nxcloud.club:12750/agile/archive_gbk.git
+      url: https://git.nxcloud.club:12750/LyricTracers/archive_gbk.git
       ref: main
   persistent_cache_flutter:
     git:
-      url: https://git.nxcloud.club:12750/agile/persistent_cache_flutter.git
+      url: https://git.nxcloud.club:12750/LyricTracers/persistent_cache_flutter.git
       ref: main
+  
 dev_dependencies:
   lints: ^3.0.0
   test: ^1.24.0
