@@ -14,7 +14,6 @@ class KugouProvider implements LyricsProvider {
   static const String _searchBaseUrl = 'http://lyrics.kugou.com/search';
   static const String _lyricsBaseUrl = 'http://lyrics.kugou.com/download';
   static const String _sourceName = '酷狗音乐V1';
-  static Set<String> _cacheIds = {};
 
   static const List<int> _decodeKey = [
     64,
@@ -37,6 +36,7 @@ class KugouProvider implements LyricsProvider {
   static const List<int> _flagKey = [107, 114, 99, 49];
 
   final HttpClientWrapper httpClient;
+  final Set<String> _cacheIds = {};
 
   KugouProvider({required this.httpClient});
 

@@ -13,10 +13,10 @@ class NetEaseProvider implements LyricsProvider {
   static const int _defaultSearchOffset = 0;
   static const int _searchTypeSong = 1;
   static const String _sourceName = '网易云音乐';
-  static Set<int> _cacheIds = {};
 
   final HttpClientWrapper httpClient;
   String? _cookie;
+  final Set<int> _cacheIds = {};
 
   NetEaseProvider({required this.httpClient});
 

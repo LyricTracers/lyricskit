@@ -15,8 +15,9 @@ class QQMusicProviderV2 implements LyricsProvider {
       'https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg';
 
   static const String _sourceName = 'QQ音乐V2';
-  static Set<String> _cacheIds = {};
+
   final HttpClientWrapper httpClient;
+  final Set<String> _cacheIds = {};
 
   QQMusicProviderV2({required this.httpClient});
 

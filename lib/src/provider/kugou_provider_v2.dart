@@ -18,7 +18,6 @@ class KugouProviderV2 implements LyricsProvider {
       'http://complexsearch.kugou.com/v2/search/song';
   static const String _lyricsSearchBaseUrl =
       'https://lyrics.kugou.com/v1/search';
-  static Set<String> _cacheIds = {};
 
   static const List<int> _decodeKey = [
     64,
@@ -42,6 +41,7 @@ class KugouProviderV2 implements LyricsProvider {
 
   final HttpClientWrapper httpClient;
   String? _dfid;
+  final Set<String> _cacheIds = {};
 
   KugouProviderV2({required this.httpClient});
 

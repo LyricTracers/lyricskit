@@ -15,7 +15,6 @@ class QQMusicProviderV4 implements LyricsProvider {
   static const String _searchBaseUrl = 'https://u.y.qq.com/cgi-bin/musicu.fcg';
 
   static const String _sourceName = 'QQ音乐V4';
-  static Set<String> _cacheIds = {};
 
   final HttpClientWrapper httpClient;
   String? _uid;
@@ -24,6 +23,7 @@ class QQMusicProviderV4 implements LyricsProvider {
   bool _inited = false;
   Future<void>? _initFuture;
   final Random _random = Random();
+  final Set<String> _cacheIds = {};
 
   QQMusicProviderV4({required this.httpClient}) {
     _initFuture = _initSession();
