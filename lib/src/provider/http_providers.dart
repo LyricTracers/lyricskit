@@ -1,4 +1,5 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:rhttp/rhttp.dart';
 import '../http/http_client_wrapper.dart';
 import 'netease_provider.dart';
 import 'qqmusic_provider_v1.dart';
@@ -12,7 +13,14 @@ part 'http_providers.g.dart';
 
 @riverpod
 HttpClientWrapper httpClient(Ref ref) {
-  return HttpClientWrapper();
+  return HttpClientWrapper(
+    settings: const ClientSettings(
+      timeoutSettings: TimeoutSettings(
+        timeout: Duration(seconds: 30),
+        connectTimeout: Duration(seconds: 10),
+      ),
+    ),
+  );
 }
 
 @riverpod

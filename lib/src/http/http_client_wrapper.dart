@@ -6,7 +6,9 @@ class HttpClientWrapper {
   HttpClientWrapper({
     Interceptor? loggingInterceptor,
     RetryInterceptor? retryInterceptor,
+    ClientSettings? settings,
   }) : _client = RhttpClient.createSync(
+          settings: settings,
           interceptors: [
             if (loggingInterceptor != null) loggingInterceptor,
             retryInterceptor ?? _createDefaultRetryInterceptor(),
