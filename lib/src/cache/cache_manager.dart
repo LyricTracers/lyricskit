@@ -84,9 +84,11 @@ class CacheManager {
   }
 
   List<String> getAllGroupKeys() {
+    print('getAllGroupKeys');
     if (!_initialized) {
       return [];
     }
+    print('getAllGroupKeys: ${_cache.getAllGroupKeys()}');
     return _cache.getAllGroupKeys();
   }
 
