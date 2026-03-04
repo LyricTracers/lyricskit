@@ -121,6 +121,8 @@ class KugouProvider implements LyricsProvider {
     }
 
     final cacheKey = '${LyricsProviderType.kugou.name}:$title:$artist:$id';
+    final group =
+        searchTerm.toString().isNotEmpty ? searchTerm.toString() : cacheKey;
     final cachedData = await CacheManager.instance.get(cacheKey);
     if (cachedData != null) {
       try {
@@ -162,6 +164,7 @@ class KugouProvider implements LyricsProvider {
           cacheKey,
           lyrics.toJson(),
           permanent: true,
+          group: group,
         );
       }
 

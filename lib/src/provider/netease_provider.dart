@@ -159,6 +159,8 @@ class NetEaseProvider implements LyricsProvider {
         ? (result['artists'] as List).first['name']?.toString() ?? ''
         : searchTerm.artist ?? '';
     final cacheKey = '${LyricsProviderType.netEase.name}:$title:$artist:$id';
+    final group =
+        searchTerm.toString().isNotEmpty ? searchTerm.toString() : cacheKey;
     final cachedData = await CacheManager.instance.get(cacheKey);
 
     if (cachedData != null) {
@@ -198,6 +200,7 @@ class NetEaseProvider implements LyricsProvider {
         cacheKey,
         lyrics.toJson(),
         permanent: true,
+        group: group,
       );
     }
 

@@ -153,6 +153,8 @@ class QQMusicProviderV3 implements LyricsProvider {
         : searchTerm.artist ?? '';
     final cacheKey =
         '${LyricsProviderType.qqMusicV3.name}:$title:$artist:$musicid';
+    final group =
+        searchTerm.toString().isNotEmpty ? searchTerm.toString() : cacheKey;
     final cachedData = await CacheManager.instance.get(cacheKey);
 
     if (cachedData != null) {
@@ -192,6 +194,7 @@ class QQMusicProviderV3 implements LyricsProvider {
         cacheKey,
         lyrics.toJson(),
         permanent: true,
+        group: group,
       );
     }
 
