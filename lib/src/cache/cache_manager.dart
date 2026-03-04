@@ -70,4 +70,9 @@ class CacheManager {
     await init();
     return await _cache.has(key);
   }
+
+  Future<List<String>> getCacheKeysInGroup(String group) async {
+    await init();
+    return await _cache.getCacheKeysInGroup(group);
+  }
 }
