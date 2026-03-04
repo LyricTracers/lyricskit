@@ -75,4 +75,24 @@ class CacheManager {
     await init();
     return await _cache.getCacheKeysInGroup(group);
   }
+
+  Future<void> clearGroup(String group) async {
+    await init();
+    await _cache.clearGroup(group);
+  }
+
+  List<String> getAllGroupKeys() {
+    return _cache.getAllGroupKeys();
+  }
+
+  String? getGroupKeyByCacheKey(String cacheKey) {
+    return _cache.getGroupKeyByCacheKey(cacheKey);
+  }
+
+  Future<Map<String, Map<String, dynamic>>> getGroupDataByCacheKey(
+    String cacheKey,
+  ) async {
+    await init();
+    return await _cache.getGroupDataByCacheKey(cacheKey);
+  }
 }
