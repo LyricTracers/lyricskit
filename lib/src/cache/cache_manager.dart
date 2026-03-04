@@ -8,13 +8,12 @@ class CacheManager {
   bool _initializing = false;
 
   CacheManager._internal() {
-    _cache = PersistentApiCache<Map<String, dynamic>>(
-      'lyrics_cache',
-      options: const CacheOptions(
-        enabled: true,
-        defaultDuration: Duration(days: 365),
-      ),
-    );
+    _cache = PersistentApiCache<Map<String, dynamic>>('lyrics_cache',
+        options: const CacheOptions(
+          enabled: true,
+          defaultDuration: Duration(days: 365),
+        ),
+        backend: CacheStorageBackend.file);
   }
 
   static CacheManager get instance {
@@ -35,14 +34,40 @@ class CacheManager {
     }
   }
 
-  bool get isInitialized => _initialized;
-
-  PersistentApiCache<Map<String, dynamic>> get cache => _cache;
-
   Future<void> clearCache() async {
-    if (!isInitialized) {
-      await init();
-    }
+    await init();
     await _cache.clear();
+  }
+
+  Future<Map<String, dynamic>?> get(String key) async {
+    await init();
+    return await _cache.get(key);
+  }
+
+  Future<void> set(
+    String key,
+    Map<String, dynamic> data, {
+    Duration? duration,
+    bool permanent = false,
+    String? group,
+  }) async {
+    await init();
+    await _cache.set(
+      key,
+      data,
+      duration: duration,
+      permanent: permanent,
+      group: group,
+    );
+  }
+
+  Future<void> delete(String key) async {
+    await init();
+    await _cache.delete(key);
+  }
+
+  Future<bool> has(String key) async {
+    await init();
+    return await _cache.has(key);
   }
 }

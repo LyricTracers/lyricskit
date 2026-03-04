@@ -121,18 +121,14 @@ class KugouProvider implements LyricsProvider {
     }
 
     final cacheKey = '${LyricsProviderType.kugou.name}:$title:$artist:$id';
-    final group =
-        searchTerm.toString().isNotEmpty ? searchTerm.toString() : cacheKey;
-    final cachedData =
-        await CacheManager.instance.cache.get(cacheKey, group: group);
-
+    final cachedData = await CacheManager.instance.get(cacheKey);
     if (cachedData != null) {
       try {
         final lyrics = Lyrics.fromJson(cachedData);
         return lyrics;
       } catch (e) {
         print('parse cached lyrics error: $e');
-        await CacheManager.instance.cache.delete(cacheKey);
+        await CacheManager.instance.delete(cacheKey);
       }
     }
 
@@ -162,10 +158,9 @@ class KugouProvider implements LyricsProvider {
 
       if (lyrics != null) {
         lyrics.cacheKey = cacheKey;
-        await CacheManager.instance.cache.set(
+        await CacheManager.instance.set(
           cacheKey,
           lyrics.toJson(),
-          group: group,
           permanent: true,
         );
       }
