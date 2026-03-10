@@ -22,7 +22,7 @@ class QQMusicProviderV1 implements LyricsProvider {
   QQMusicProviderV1({required this.httpClient});
 
   @override
-  Future<List<Lyrics>> searchAllLyrics(LyricsSearchRequest request) async {
+  Future<List<Lyrics>> searchAllLyrics(SearchTerm request) async {
     final searchResults = await _search(request);
     if (searchResults.isEmpty) return [];
     final lyricsList = <Lyrics>[];
@@ -33,7 +33,7 @@ class QQMusicProviderV1 implements LyricsProvider {
       _cacheIds.add(cacheId);
       final lyrics = await _fetchLyrics(
         cacheId,
-        searchTerm: request.searchTerm,
+        searchTerm: request,
         result: result,
       );
       if (lyrics != null) {
@@ -85,7 +85,7 @@ class QQMusicProviderV1 implements LyricsProvider {
   }
 
   Future<List<Map<String, dynamic>>> _search(
-    LyricsSearchRequest request,
+    SearchTerm request,
   ) async {
     final params = _buildSearchParams(request);
     final headers = _buildRequestHeaders();
@@ -105,9 +105,9 @@ class QQMusicProviderV1 implements LyricsProvider {
     }
   }
 
-  Map<String, String> _buildSearchParams(LyricsSearchRequest request) {
+  Map<String, String> _buildSearchParams(SearchTerm request) {
     return {
-      'w': request.searchTerm.searchKeyword,
+      'w': request.searchKeyword,
       'format': 'json',
     };
   }

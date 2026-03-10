@@ -30,7 +30,7 @@ class QQMusicProviderV4 implements LyricsProvider {
   }
 
   @override
-  Future<List<Lyrics>> searchAllLyrics(LyricsSearchRequest request) async {
+  Future<List<Lyrics>> searchAllLyrics(SearchTerm request) async {
     final searchResults = await _search(request);
     if (searchResults.isEmpty) return [];
     _cacheIds.clear();
@@ -39,7 +39,7 @@ class QQMusicProviderV4 implements LyricsProvider {
       var cacheId = '${result['id']}';
       if (_cacheIds.contains(cacheId)) continue;
       _cacheIds.add(cacheId);
-      final lyrics = await _fetchLyrics(result, searchTerm: request.searchTerm);
+      final lyrics = await _fetchLyrics(result, searchTerm: request);
       if (lyrics != null) {
         lyricsList.add(lyrics);
       }
@@ -187,7 +187,7 @@ class QQMusicProviderV4 implements LyricsProvider {
   }
 
   Future<List<Map<String, dynamic>>> _search(
-    LyricsSearchRequest request,
+    SearchTerm request,
   ) async {
     final pagesize = 20;
     final searchId = (_random.nextInt(20) + 1) * 18014398509481984 +
@@ -197,7 +197,7 @@ class QQMusicProviderV4 implements LyricsProvider {
     final param = {
       "search_id": searchId,
       "remoteplace": "search.android.keyboard",
-      "query": request.searchTerm.searchKeyword,
+      "query": request.searchKeyword,
       "search_type": 0,
       "num_per_page": pagesize,
       "page_num": 1,

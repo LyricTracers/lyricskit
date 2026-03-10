@@ -16,7 +16,7 @@ class CombinedSearch extends _$CombinedSearch {
   };
 
   @override
-  Future<List<Lyrics>> build(LyricsSearchRequest request) async {
+  Future<List<Lyrics>> build(SearchTerm request) async {
     final results = <Lyrics>[];
 
     final providerSelection =

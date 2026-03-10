@@ -46,7 +46,7 @@ class KugouProviderV2 implements LyricsProvider {
   KugouProviderV2({required this.httpClient});
 
   @override
-  Future<List<Lyrics>> searchAllLyrics(LyricsSearchRequest request) async {
+  Future<List<Lyrics>> searchAllLyrics(SearchTerm request) async {
     await _initDfid();
 
     final searchResults = await _search(request);
@@ -57,7 +57,7 @@ class KugouProviderV2 implements LyricsProvider {
       var cacheId = '${result['ID']}';
       if (_cacheIds.contains(cacheId)) continue;
       _cacheIds.add(cacheId);
-      final lyrics = await _fetchLyrics(result, searchTerm: request.searchTerm);
+      final lyrics = await _fetchLyrics(result, searchTerm: request);
       if (lyrics != null) {
         lyricsList.add(lyrics);
       }
@@ -135,7 +135,7 @@ class KugouProviderV2 implements LyricsProvider {
   }
 
   Future<List<Map<String, dynamic>>> _search(
-    LyricsSearchRequest request,
+    SearchTerm request,
   ) async {
     await _initDfid();
 
@@ -144,7 +144,7 @@ class KugouProviderV2 implements LyricsProvider {
 
     final baseParams = {
       'sorttype': '0',
-      'keyword': request.searchTerm.searchKeyword,
+      'keyword': request.searchKeyword,
       'pagesize': '20',
       'page': '1',
     };

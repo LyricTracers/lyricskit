@@ -16,7 +16,7 @@ final class CombinedSearchProvider
     extends $AsyncNotifierProvider<CombinedSearch, List<Lyrics>> {
   CombinedSearchProvider._(
       {required CombinedSearchFamily super.from,
-      required LyricsSearchRequest super.argument})
+      required SearchTerm super.argument})
       : super(
           retry: null,
           name: r'combinedSearchProvider',
@@ -50,12 +50,12 @@ final class CombinedSearchProvider
   }
 }
 
-String _$combinedSearchHash() => r'36b39d4135794092d4f293c59e0b1be4f15a0fe7';
+String _$combinedSearchHash() => r'9ee0cf712d3648054e582ddb55a5339f1b7cba10';
 
 final class CombinedSearchFamily extends $Family
     with
         $ClassFamilyOverride<CombinedSearch, AsyncValue<List<Lyrics>>,
-            List<Lyrics>, FutureOr<List<Lyrics>>, LyricsSearchRequest> {
+            List<Lyrics>, FutureOr<List<Lyrics>>, SearchTerm> {
   CombinedSearchFamily._()
       : super(
           retry: null,
@@ -66,7 +66,7 @@ final class CombinedSearchFamily extends $Family
         );
 
   CombinedSearchProvider call(
-    LyricsSearchRequest request,
+    SearchTerm request,
   ) =>
       CombinedSearchProvider._(argument: request, from: this);
 
@@ -75,11 +75,11 @@ final class CombinedSearchFamily extends $Family
 }
 
 abstract class _$CombinedSearch extends $AsyncNotifier<List<Lyrics>> {
-  late final _$args = ref.$arg as LyricsSearchRequest;
-  LyricsSearchRequest get request => _$args;
+  late final _$args = ref.$arg as SearchTerm;
+  SearchTerm get request => _$args;
 
   FutureOr<List<Lyrics>> build(
-    LyricsSearchRequest request,
+    SearchTerm request,
   );
   @$mustCallSuper
   @override

@@ -21,7 +21,7 @@ class NetEaseProvider implements LyricsProvider {
   NetEaseProvider({required this.httpClient});
 
   @override
-  Future<List<Lyrics>> searchAllLyrics(LyricsSearchRequest request) async {
+  Future<List<Lyrics>> searchAllLyrics(SearchTerm request) async {
     final searchResults = await _search(request);
     if (searchResults.isEmpty) return [];
 
@@ -33,7 +33,7 @@ class NetEaseProvider implements LyricsProvider {
       _cacheIds.add(cacheId);
       final lyrics = await _fetchLyrics(
         cacheId,
-        searchTerm: request.searchTerm,
+        searchTerm: request,
         result: result,
       );
       if (lyrics != null) {
@@ -60,7 +60,7 @@ class NetEaseProvider implements LyricsProvider {
   }
 
   Future<List<Map<String, dynamic>>> _search(
-    LyricsSearchRequest request,
+    SearchTerm request,
   ) async {
     final params = _buildSearchParams(request);
     final headers = _buildRequestHeaders();
@@ -77,11 +77,11 @@ class NetEaseProvider implements LyricsProvider {
     }
   }
 
-  Map<String, String> _buildSearchParams(LyricsSearchRequest request) {
+  Map<String, String> _buildSearchParams(SearchTerm request) {
     return {
-      's': request.searchTerm.searchKeyword,
+      's': request.searchKeyword,
       'offset': _defaultSearchOffset.toString(),
-      'limit': request.limit.toString(),
+      'limit': '10',
       'type': _searchTypeSong.toString(),
     };
   }

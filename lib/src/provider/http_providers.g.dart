@@ -48,7 +48,7 @@ final class HttpClientProvider extends $FunctionalProvider<HttpClientWrapper,
   }
 }
 
-String _$httpClientHash() => r'a8bd6f62e9b28862cecc6734d7d18689484d7861';
+String _$httpClientHash() => r'a696c7abb14769b7fc0400ab5c435f5b833d8a45';
 
 @ProviderFor(netEaseProvider)
 final netEaseProviderProvider = NetEaseProviderProvider._();
