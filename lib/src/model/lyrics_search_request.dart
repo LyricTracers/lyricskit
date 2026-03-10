@@ -28,6 +28,24 @@ sealed class SearchTerm with _$SearchTerm {
     return parts.join(' ');
   }
 
+  SearchTerm updateTitle(String newTitle) {
+    return copyWith(title: newTitle);
+  }
+
+  SearchTerm updateArtist(String? newArtist) {
+    return copyWith(artist: newArtist);
+  }
+
+  SearchTerm update({
+    String? title,
+    String? artist,
+  }) {
+    return copyWith(
+      title: title ?? this.title,
+      artist: artist ?? this.artist,
+    );
+  }
+
   @override
   String toString() {
     var sb = StringBuffer();
