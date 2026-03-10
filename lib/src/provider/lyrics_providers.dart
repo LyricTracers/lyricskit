@@ -28,22 +28,29 @@ class CombinedSearch extends _$CombinedSearch {
         .where(providerMap.containsKey)
         .map((type) => ref.read(providerMap[type]!).searchAllLyrics(request));
     state = AsyncLoading();
+    Object? exception;
+    StackTrace? stackTrace;
     for (final future in futures) {
       try {
         final lyrics = await future;
         if (lyrics.isNotEmpty) {
           results.addAll(lyrics);
-          if (ref.mounted) {}
         }
-      } catch (e, stackTrace) {
-        state = AsyncError(e, stackTrace);
+      } catch (e, s) {
+        exception = e;
+        stackTrace = s;
       }
     }
-    if (sorted) {
-      state = AsyncData(LyricsSorter.sortByMatchScore(results, request));
+    if (results.length == 0 && exception != null && stackTrace != null) {
+      state = AsyncError(exception, stackTrace);
     } else {
-      state = AsyncData(results);
+      if (sorted) {
+        state = AsyncData(LyricsSorter.sortByMatchScore(results, request));
+      } else {
+        state = AsyncData(results);
+      }
     }
+
     return results;
   }
 }
