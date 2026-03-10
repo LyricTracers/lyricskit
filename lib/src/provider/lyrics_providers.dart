@@ -16,7 +16,7 @@ class CombinedSearch extends _$CombinedSearch {
   };
 
   @override
-  Future<List<Lyrics>> build(SearchTerm request) async {
+  Future<List<Lyrics>> build(SearchTerm request, {bool sorted = false}) async {
     final results = <Lyrics>[];
 
     final providerSelection =
@@ -27,21 +27,23 @@ class CombinedSearch extends _$CombinedSearch {
     final futures = selection
         .where(providerMap.containsKey)
         .map((type) => ref.read(providerMap[type]!).searchAllLyrics(request));
-
+    state = AsyncLoading();
     for (final future in futures) {
       try {
         final lyrics = await future;
         if (lyrics.isNotEmpty) {
           results.addAll(lyrics);
-          if (ref.mounted) {
-            state = AsyncData([...results]);
-          }
+          if (ref.mounted) {}
         }
-      } catch (e) {
-        print('搜索出错: $e');
+      } catch (e, stackTrace) {
+        state = AsyncError(e, stackTrace);
       }
     }
-
+    if (sorted) {
+      state = AsyncData(LyricsSorter.sortByMatchScore(results, request));
+    } else {
+      state = AsyncData(results);
+    }
     return results;
   }
 }

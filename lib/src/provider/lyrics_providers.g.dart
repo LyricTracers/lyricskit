@@ -16,7 +16,11 @@ final class CombinedSearchProvider
     extends $AsyncNotifierProvider<CombinedSearch, List<Lyrics>> {
   CombinedSearchProvider._(
       {required CombinedSearchFamily super.from,
-      required SearchTerm super.argument})
+      required (
+        SearchTerm, {
+        bool sorted,
+      })
+          super.argument})
       : super(
           retry: null,
           name: r'combinedSearchProvider',
@@ -32,7 +36,7 @@ final class CombinedSearchProvider
   String toString() {
     return r'combinedSearchProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
@@ -50,12 +54,19 @@ final class CombinedSearchProvider
   }
 }
 
-String _$combinedSearchHash() => r'9ee0cf712d3648054e582ddb55a5339f1b7cba10';
+String _$combinedSearchHash() => r'4d7e8d96099896780200fc901af23c268828cec1';
 
 final class CombinedSearchFamily extends $Family
     with
-        $ClassFamilyOverride<CombinedSearch, AsyncValue<List<Lyrics>>,
-            List<Lyrics>, FutureOr<List<Lyrics>>, SearchTerm> {
+        $ClassFamilyOverride<
+            CombinedSearch,
+            AsyncValue<List<Lyrics>>,
+            List<Lyrics>,
+            FutureOr<List<Lyrics>>,
+            (
+              SearchTerm, {
+              bool sorted,
+            })> {
   CombinedSearchFamily._()
       : super(
           retry: null,
@@ -66,21 +77,30 @@ final class CombinedSearchFamily extends $Family
         );
 
   CombinedSearchProvider call(
-    SearchTerm request,
-  ) =>
-      CombinedSearchProvider._(argument: request, from: this);
+    SearchTerm request, {
+    bool sorted = false,
+  }) =>
+      CombinedSearchProvider._(argument: (
+        request,
+        sorted: sorted,
+      ), from: this);
 
   @override
   String toString() => r'combinedSearchProvider';
 }
 
 abstract class _$CombinedSearch extends $AsyncNotifier<List<Lyrics>> {
-  late final _$args = ref.$arg as SearchTerm;
-  SearchTerm get request => _$args;
+  late final _$args = ref.$arg as (
+    SearchTerm, {
+    bool sorted,
+  });
+  SearchTerm get request => _$args.$1;
+  bool get sorted => _$args.sorted;
 
   FutureOr<List<Lyrics>> build(
-    SearchTerm request,
-  );
+    SearchTerm request, {
+    bool sorted = false,
+  });
   @$mustCallSuper
   @override
   void runBuild() {
@@ -93,7 +113,8 @@ abstract class _$CombinedSearch extends $AsyncNotifier<List<Lyrics>> {
     element.handleCreate(
         ref,
         () => build(
-              _$args,
+              _$args.$1,
+              sorted: _$args.sorted,
             ));
   }
 }
