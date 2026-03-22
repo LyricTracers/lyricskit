@@ -19,6 +19,7 @@ final class CombinedSearchProvider
       required (
         SearchTerm, {
         bool sorted,
+        Set<LyricsProviderType>? baseProviderType,
       })
           super.argument})
       : super(
@@ -54,7 +55,7 @@ final class CombinedSearchProvider
   }
 }
 
-String _$combinedSearchHash() => r'49f9a2d17051414d846a1c155b99ccb8f2925f89';
+String _$combinedSearchHash() => r'50b2872114c9de98aa8cd8a584a04498541eee8d';
 
 final class CombinedSearchFamily extends $Family
     with
@@ -66,6 +67,7 @@ final class CombinedSearchFamily extends $Family
             (
               SearchTerm, {
               bool sorted,
+              Set<LyricsProviderType>? baseProviderType,
             })> {
   CombinedSearchFamily._()
       : super(
@@ -79,10 +81,12 @@ final class CombinedSearchFamily extends $Family
   CombinedSearchProvider call(
     SearchTerm request, {
     bool sorted = false,
+    Set<LyricsProviderType>? baseProviderType,
   }) =>
       CombinedSearchProvider._(argument: (
         request,
         sorted: sorted,
+        baseProviderType: baseProviderType,
       ), from: this);
 
   @override
@@ -93,13 +97,16 @@ abstract class _$CombinedSearch extends $AsyncNotifier<List<Lyrics>> {
   late final _$args = ref.$arg as (
     SearchTerm, {
     bool sorted,
+    Set<LyricsProviderType>? baseProviderType,
   });
   SearchTerm get request => _$args.$1;
   bool get sorted => _$args.sorted;
+  Set<LyricsProviderType>? get baseProviderType => _$args.baseProviderType;
 
   FutureOr<List<Lyrics>> build(
     SearchTerm request, {
     bool sorted = false,
+    Set<LyricsProviderType>? baseProviderType,
   });
   @$mustCallSuper
   @override
@@ -115,6 +122,7 @@ abstract class _$CombinedSearch extends $AsyncNotifier<List<Lyrics>> {
         () => build(
               _$args.$1,
               sorted: _$args.sorted,
+              baseProviderType: _$args.baseProviderType,
             ));
   }
 }

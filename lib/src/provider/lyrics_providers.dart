@@ -16,33 +16,42 @@ class CombinedSearch extends _$CombinedSearch {
   };
 
   @override
-  Future<List<Lyrics>> build(SearchTerm request, {bool sorted = false}) async {
-    final results = <Lyrics>[];
-
-    final providerSelection =
-        await ref.read(lyricsProviderSelectionProvider.future);
+  Future<List<Lyrics>> build(SearchTerm request,
+      {bool sorted = false, Set<LyricsProviderType>? baseProviderType}) async {
+    var providerSelection = baseProviderType;
+    if (providerSelection == null) {
+      providerSelection =
+          await ref.read(lyricsProviderSelectionProvider.future);
+    }
     final selection =
-        providerSelection.isEmpty ? providerMap.keys : providerSelection;
+        providerSelection!.isEmpty ? providerMap.keys : providerSelection;
 
-    final futures = selection
-        .where(providerMap.containsKey)
-        .map((type) => ref.read(providerMap[type]!).searchAllLyrics(request));
-    state = AsyncLoading();
-    Object? exception;
-    StackTrace? stackTrace;
-    for (final future in futures) {
+    final providerTypes = selection.where(providerMap.containsKey).toList();
+
+    final results = <Lyrics>[];
+    Object? lastException;
+    StackTrace? lastStackTrace;
+
+    final futures = providerTypes.map((type) async {
       try {
-        final lyrics = await future;
-        if (lyrics.isNotEmpty) {
-          results.addAll(lyrics);
-        }
+        return await ref.read(providerMap[type]!).searchAllLyrics(request);
       } catch (e, s) {
-        exception = e;
-        stackTrace = s;
+        lastException = e;
+        lastStackTrace = s;
+        return <Lyrics>[];
+      }
+    }).toList();
+
+    final allResults = await Future.wait(futures);
+
+    for (final lyrics in allResults) {
+      if (lyrics.isNotEmpty) {
+        results.addAll(lyrics);
       }
     }
-    if (results.length == 0 && exception != null && stackTrace != null) {
-      state = AsyncError(exception, stackTrace);
+
+    if (results.isEmpty && lastException != null && lastStackTrace != null) {
+      state = AsyncError(lastException!, lastStackTrace!);
     } else {
       if (sorted) {
         state = AsyncData(LyricsSorter.sortByMatchScore(results, request));
