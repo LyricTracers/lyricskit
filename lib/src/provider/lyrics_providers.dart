@@ -52,14 +52,16 @@ class CombinedSearch extends _$CombinedSearch {
 
     if (results.isEmpty && lastException != null && lastStackTrace != null) {
       state = AsyncError(lastException!, lastStackTrace!);
-    } else {
-      if (sorted) {
-        state = AsyncData(LyricsSorter.sortByMatchScore(results, request));
-      } else {
-        state = AsyncData(results);
-      }
+      Error.throwWithStackTrace(lastException!, lastStackTrace!);
     }
 
+    if (sorted) {
+      final sortedResults = LyricsSorter.sortByMatchScore(results, request);
+      state = AsyncData(sortedResults);
+      return sortedResults;
+    }
+
+    state = AsyncData(results);
     return results;
   }
 }
