@@ -50,21 +50,15 @@ class CombinedSearch extends _$CombinedSearch {
       }
     }
 
-    print("=====results:${results.length}===${sorted}=====");
-
     if (results.isEmpty && lastException != null && lastStackTrace != null) {
-      state = AsyncError(lastException!, lastStackTrace!);
       Error.throwWithStackTrace(lastException!, lastStackTrace!);
     }
 
     if (sorted) {
       final sortedResults = LyricsSorter.sortByMatchScore(results, request);
-      state = AsyncData(sortedResults);
-      print("====sortedResults:${sortedResults}===========");
       return sortedResults;
     }
 
-    state = AsyncData(results);
     return results;
   }
 }
