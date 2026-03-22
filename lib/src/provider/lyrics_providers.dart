@@ -58,6 +58,7 @@ class CombinedSearch extends _$CombinedSearch {
     if (sorted) {
       final sortedResults = LyricsSorter.sortByMatchScore(results, request);
       state = AsyncData(sortedResults);
+      print("====sortedResults:${sortedResults}===========");
       return sortedResults;
     }
 
