@@ -45,12 +45,12 @@ class CombinedSearch extends _$CombinedSearch {
     final allResults = await Future.wait(futures);
 
     for (final lyrics in allResults) {
-      print("=====lyrics:${lyrics}========");
-
       if (lyrics.isNotEmpty) {
         results.addAll(lyrics);
       }
     }
+
+    print("=====results:${results.length}===${sorted}=====");
 
     if (results.isEmpty && lastException != null && lastStackTrace != null) {
       state = AsyncError(lastException!, lastStackTrace!);
