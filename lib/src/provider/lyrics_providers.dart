@@ -45,6 +45,8 @@ class CombinedSearch extends _$CombinedSearch {
     final allResults = await Future.wait(futures);
 
     for (final lyrics in allResults) {
+      print("=====lyrics:${lyrics}========");
+
       if (lyrics.isNotEmpty) {
         results.addAll(lyrics);
       }
