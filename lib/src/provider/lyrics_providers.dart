@@ -11,7 +11,7 @@ class CombinedSearch extends _$CombinedSearch {
     LyricsProviderType.qqMusicV2: qqMusicProviderV2Provider,
     LyricsProviderType.qqMusicV3: qqMusicProviderV3Provider,
     LyricsProviderType.qqMusicV4: qqMusicProviderV4Provider,
-    LyricsProviderType.kugou: kugouProviderProvider,
+    // LyricsProviderType.kugou: kugouProviderProvider,
     LyricsProviderType.kugouV2: kugouProviderV2Provider,
   };
 

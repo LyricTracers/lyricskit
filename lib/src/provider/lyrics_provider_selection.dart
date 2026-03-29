@@ -11,8 +11,8 @@ enum LyricsProviderType {
   qqMusicV2('QQ音乐V2'),
   qqMusicV3('QQ音乐V3'),
   qqMusicV4('QQ音乐V4'),
-  kugou('酷狗音乐V1'),
-  kugouV2('酷狗音乐V2');
+  // kugou('酷狗音乐V1'),
+  kugouV2('酷狗音乐');
 
   final String displayName;
   const LyricsProviderType(this.displayName);

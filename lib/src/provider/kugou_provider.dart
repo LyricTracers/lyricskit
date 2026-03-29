@@ -120,7 +120,7 @@ class KugouProvider implements LyricsProvider {
       return null;
     }
 
-    final cacheKey = '${LyricsProviderType.kugou.name}:$title:$artist:$id';
+    final cacheKey = 'kugou:$title:$artist:$id';
     final group =
         searchTerm.toString().isNotEmpty ? searchTerm.toString() : cacheKey;
     final cachedData = await CacheManager.instance.get(cacheKey);
