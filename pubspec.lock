@@ -29,8 +29,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: main
-      resolved-ref: e16e5ab810d5580aa18758d52001d232ab27434e
+      ref: "v1.0.0-macos"
+      resolved-ref: "4fc56e7199971644a28ba064405a10389b825a62"
       url: "https://git.nxcloud.club:12750/LyricTracers/archive_gbk.git"
     source: git
     version: "4.0.7"
@@ -235,8 +235,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: main
-      resolved-ref: "11521dbe486782716671d92647d193829c6827c3"
+      ref: "v1.0.0-macos"
+      resolved-ref: babadd162e8bdffabf5a35466e6bf80dfdf039ca
       url: "https://git.nxcloud.club:12750/LyricTracers/flutter_lyric.git"
     source: git
     version: "3.0.2"
@@ -505,7 +505,7 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: main
+      ref: "v1.0.0-macos"
       resolved-ref: "2ee1c7973a0d9341657829ddc7c2fc62a411923a"
       url: "https://git.nxcloud.club:12750/LyricTracers/persistent_cache_flutter.git"
     source: git
