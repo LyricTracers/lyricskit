@@ -105,23 +105,6 @@ class Lyrics {
     return idTags;
   }
 
-  static final _validMetadataPrefixes = [
-    '作曲',
-    '作词',
-    '编曲',
-    '制作人',
-    '演唱',
-    '吉他',
-    '钢琴',
-    '鼓',
-    '贝斯',
-    '弦乐',
-    '和声',
-    '录音',
-    '混音',
-    '母带',
-  ];
-
   static List<LyricsLine> _parseJsonMetadata(String description) {
     final lines = <LyricsLine>[];
     final jsonMetadataRegex = RegExp(r'^\{.*\}$', multiLine: true);
@@ -136,9 +119,7 @@ class Lyrics {
               .map((item) =>
                   (item as Map<String, dynamic>)['tx'] as String? ?? '')
               .join();
-          final isValidMetadata = content.isNotEmpty &&
-              _validMetadataPrefixes.any((prefix) => content.contains(prefix));
-          if (isValidMetadata) {
+          if (content.isNotEmpty) {
             lines.add(LyricsLine(
               content: content,
               position: t / 1000.0,
@@ -526,15 +507,19 @@ class Lyrics {
 
     if (data['tlyric'] != null && data['tlyric']['lyric'] != null) {
       final transLrcContent = data['tlyric']['lyric'];
+      print("transLrcContent: $transLrcContent");
       final transLrc = Lyrics.fromString(transLrcContent);
       if (transLrc != null) {
         lyrics.merge(transLrc);
       }
-    } else if (data['lrc'] != null && data['lrc']['tlyric'] != null) {
-      final transLrcContent = data['lrc']['tlyric'];
-      final transLrc = Lyrics.fromString(transLrcContent);
-      if (transLrc != null) {
-        lyrics.merge(transLrc);
+    }
+
+    if (data['ytlrc'] != null && data['ytlrc']['lyric'] != null) {
+      final ytLrcContent = data['ytlrc']['lyric'];
+      final ytLrc = Lyrics.fromString(ytLrcContent);
+      print("ytLrcContent: $ytLrcContent");
+      if (ytLrc != null) {
+        lyrics.merge(ytLrc);
       }
     }
 
@@ -563,16 +548,16 @@ class Lyrics {
   }
 
   void merge(Lyrics translation, {Tag tag = const Tag('tr')}) {
-    const mergeTimetagThreshold = 0.02;
+    const mergeTimetagThreshold = 0.5;
     var index = startIndex;
     var transIndex = translation.startIndex;
 
     while (index < endIndex && transIndex < translation.endIndex) {
       final currentLine = lines[index];
       final transLine = translation.lines[transIndex];
+      final timeDiff = (currentLine.position - transLine.position).abs();
 
-      if ((currentLine.position - transLine.position).abs() <
-          mergeTimetagThreshold) {
+      if (timeDiff < mergeTimetagThreshold) {
         final transStr = transLine.content;
         if (transStr.isNotEmpty && transStr != '//') {
           final newContent = Map<Tag, LyricsLineAttachment>.from(
@@ -591,7 +576,11 @@ class Lyrics {
       } else if (currentLine.position > transLine.position) {
         transIndex++;
       } else {
-        index++;
+        if (currentLine.content.trim().isEmpty) {
+          index++;
+        } else {
+          index++;
+        }
       }
     }
 
