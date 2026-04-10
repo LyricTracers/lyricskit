@@ -383,6 +383,113 @@ class Lyrics {
     return lyrics;
   }
 
+  static Lyrics? fromYrcString(String description) {
+    final idTags = _parseIdTags(description);
+
+    final lines = <LyricsLine>[];
+    final yrcLineRegex = RegExp(r'^\[(\d+),(\d+)\](.*)', multiLine: true);
+
+    for (final match in yrcLineRegex.allMatches(description)) {
+      final lineStartTimeStr = match.group(1)!;
+      final lineDurationStr = match.group(2)!;
+      final lineContentStr = match.group(3)!;
+
+      final lineStartTime = int.tryParse(lineStartTimeStr) ?? 0;
+      final lineDuration = int.tryParse(lineDurationStr) ?? 0;
+
+      var lineContent = '';
+      final attachment = InlineTimeTag(
+        tags: [TimeTag(index: 0, time: 0)],
+        duration: lineDuration.toDouble(),
+      );
+
+      final yrcCharRegex = RegExp(r'\((\d+),(\d+),\d+\)([^(]+)');
+      final charMatches = yrcCharRegex.allMatches(lineContentStr);
+
+      for (final cm in charMatches) {
+        final charStartTimeStr = cm.group(1)!;
+        final charText = cm.group(3)!;
+
+        final charStartTime = int.tryParse(charStartTimeStr) ?? 0;
+
+        lineContent += charText;
+        final relativeTime = (charStartTime - lineStartTime) / 1000.0;
+        attachment.tags.add(TimeTag(
+          index: lineContent.length,
+          time: relativeTime,
+        ));
+      }
+
+      if (lineContent.isNotEmpty) {
+        final att = Attachments(content: {Tag.timetag: attachment});
+        final line = LyricsLine(
+          content: lineContent,
+          position: lineStartTime / 1000.0,
+          end:
+              lineDuration > 0 ? (lineStartTime + lineDuration) / 1000.0 : null,
+          attachments: att,
+        );
+        lines.add(line);
+      }
+    }
+
+    if (lines.isEmpty) {
+      return null;
+    }
+
+    lines.sort((a, b) => a.position.compareTo(b.position));
+
+    return Lyrics(
+      lines: lines,
+      idTags: idTags,
+      cacheKey: '',
+    );
+  }
+
+  static String fixTimeTags(String lyric) {
+    final regex = RegExp(r'\[(\d+:\d+):(\d+)\]');
+    return lyric.replaceAllMapped(regex, (match) {
+      return '[${match.group(1)}.${match.group(2)}]';
+    });
+  }
+
+  static Lyrics? fromNeteaseResponse(Map<String, dynamic> data) {
+    final yrcContent = data['yrc']?['lyric'];
+    final hasYrc = yrcContent != null && yrcContent.toString().isNotEmpty;
+
+    final kLyricContent = data['klyric']?['lyric'];
+    final hasKLyric =
+        kLyricContent != null && kLyricContent.toString().isNotEmpty;
+
+    Lyrics? lyrics;
+    if (hasYrc) {
+      lyrics = Lyrics.fromYrcString(yrcContent.toString());
+    }
+    if (lyrics == null && hasKLyric) {
+      lyrics = Lyrics.fromString(kLyricContent.toString(), isKLyric: true);
+    }
+    if (lyrics == null && data['lrc'] != null && data['lrc']['lyric'] != null) {
+      lyrics = Lyrics.fromString(fixTimeTags(data['lrc']['lyric']));
+    }
+    if (lyrics == null) return null;
+
+    if (data['tlyric'] != null && data['tlyric']['lyric'] != null) {
+      final transLrcContent = data['tlyric']['lyric'];
+      final transLrc = Lyrics.fromString(transLrcContent);
+      if (transLrc != null) {
+        lyrics.merge(transLrc);
+      }
+    } else if (data['lrc'] != null && data['lrc']['tlyric'] != null) {
+      final transLrcContent = data['lrc']['tlyric'];
+      final transLrc = Lyrics.fromString(transLrcContent);
+      if (transLrc != null) {
+        lyrics.merge(transLrc);
+      }
+    }
+
+    return lyrics;
+  }
+
   String toLrcString() {
     final standardLrcTags = {
       'ti',
