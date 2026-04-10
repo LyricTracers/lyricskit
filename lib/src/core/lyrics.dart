@@ -449,7 +449,7 @@ class Lyrics {
 
       var lineContent = '';
       final attachment = InlineTimeTag(
-        tags: [TimeTag(index: 0, time: 0)],
+        tags: [],
         duration: lineDuration.toDouble(),
       );
 
@@ -462,10 +462,11 @@ class Lyrics {
 
         final charStartTime = int.tryParse(charStartTimeStr) ?? 0;
 
+        final charIndex = lineContent.length;
         lineContent += charText;
         final relativeTime = (charStartTime - lineStartTime) / 1000.0;
         attachment.tags.add(TimeTag(
-          index: lineContent.length,
+          index: charIndex,
           time: relativeTime,
         ));
       }
