@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'lyrics_line.dart';
 import 'lyrics_line_attachment.dart';
 import 'lyrics_metadata.dart';
@@ -103,10 +105,56 @@ class Lyrics {
     return idTags;
   }
 
+  static final _validMetadataPrefixes = [
+    '作曲',
+    '作词',
+    '编曲',
+    '制作人',
+    '演唱',
+    '吉他',
+    '钢琴',
+    '鼓',
+    '贝斯',
+    '弦乐',
+    '和声',
+    '录音',
+    '混音',
+    '母带',
+  ];
+
+  static List<LyricsLine> _parseJsonMetadata(String description) {
+    final lines = <LyricsLine>[];
+    final jsonMetadataRegex = RegExp(r'^\{.*\}$', multiLine: true);
+    for (final match in jsonMetadataRegex.allMatches(description)) {
+      try {
+        final jsonStr = match.group(0)!;
+        final jsonMap = json.decode(jsonStr) as Map<String, dynamic>;
+        final t = jsonMap['t'] as int?;
+        final c = jsonMap['c'] as List<dynamic>?;
+        if (t != null && c != null) {
+          final content = c
+              .map((item) =>
+                  (item as Map<String, dynamic>)['tx'] as String? ?? '')
+              .join();
+          final isValidMetadata = content.isNotEmpty &&
+              _validMetadataPrefixes.any((prefix) => content.contains(prefix));
+          if (isValidMetadata) {
+            lines.add(LyricsLine(
+              content: content,
+              position: t / 1000.0,
+            ));
+          }
+        }
+      } catch (_) {}
+    }
+    return lines;
+  }
+
   static Lyrics? fromString(String description, {bool isKLyric = false}) {
     final idTags = _parseIdTags(description);
 
     final lines = <LyricsLine>[];
+    lines.addAll(_parseJsonMetadata(description));
 
     if (isKLyric) {
       final kLyricLineRegex = RegExp(r'^\[(\d+),(\d+)\](.*)', multiLine: true);
@@ -387,6 +435,8 @@ class Lyrics {
     final idTags = _parseIdTags(description);
 
     final lines = <LyricsLine>[];
+    lines.addAll(_parseJsonMetadata(description));
+
     final yrcLineRegex = RegExp(r'^\[(\d+),(\d+)\](.*)', multiLine: true);
 
     for (final match in yrcLineRegex.allMatches(description)) {
