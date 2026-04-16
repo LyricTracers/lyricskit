@@ -167,7 +167,8 @@ class Lyrics {
 
           lineContent += fragment;
           dt += timeTag;
-          attachment.tags.add(TimeTag(index: lineContent.length, time: dt));
+          attachment.tags.add(TimeTag(
+              index: lineContent.length, time: (timeTag / 1000.0) + dt));
         }
 
         final att = Attachments(content: {Tag.timetag: attachment});
@@ -439,16 +440,18 @@ class Lyrics {
 
       for (final cm in charMatches) {
         final charStartTimeStr = cm.group(1)!;
+        final charDurationStr = cm.group(2)!;
         final charText = cm.group(3)!;
 
         final charStartTime = int.tryParse(charStartTimeStr) ?? 0;
+        final charDuration = int.tryParse(charDurationStr) ?? 0;
 
         final charIndex = lineContent.length;
         lineContent += charText;
-        final relativeTime = (charStartTime - lineStartTime) / 1000.0;
         attachment.tags.add(TimeTag(
           index: charIndex,
-          time: relativeTime,
+          time: charStartTime / 1000.0,
+          duration: charDuration / 1000.0,
         ));
       }
 
@@ -507,7 +510,6 @@ class Lyrics {
 
     if (data['tlyric'] != null && data['tlyric']['lyric'] != null) {
       final transLrcContent = data['tlyric']['lyric'];
-      print("transLrcContent: $transLrcContent");
       final transLrc = Lyrics.fromString(transLrcContent);
       if (transLrc != null) {
         lyrics.merge(transLrc);
@@ -517,7 +519,6 @@ class Lyrics {
     if (data['ytlrc'] != null && data['ytlrc']['lyric'] != null) {
       final ytLrcContent = data['ytlrc']['lyric'];
       final ytLrc = Lyrics.fromString(ytLrcContent);
-      print("ytLrcContent: $ytLrcContent");
       if (ytLrc != null) {
         lyrics.merge(ytLrc);
       }
@@ -633,42 +634,32 @@ class Lyrics {
         var lastEnd = 0;
         for (int i = 0; i < sortedTags.length; i++) {
           final tag = sortedTags[i];
+          final wordStartMs = tag.time * 1000;
+          Duration? wordEnd;
+          if (tag.duration != null) {
+            final wordEndMs = (tag.time + tag.duration!) * 1000;
+            wordEnd = Duration(milliseconds: wordEndMs.toInt());
+          } else if (line.end != null) {
+            wordEnd = Duration(milliseconds: (line.end! * 1000).toInt());
+          }
+
           if (tag.index > lastEnd && tag.index <= line.content.length) {
             final text = line.content.substring(lastEnd, tag.index);
             if (text.isNotEmpty) {
-              final wordStart =
-                  Duration(milliseconds: (line.position * 1000).toInt());
-              final wordEnd = i < sortedTags.length - 1
-                  ? Duration(
-                      milliseconds:
-                          ((line.position + sortedTags[i + 1].time) * 1000)
-                              .toInt())
-                  : (line.end != null
-                      ? Duration(milliseconds: (line.end! * 1000).toInt())
-                      : null);
+              final lineStartMs = line.position * 1000;
               words.add(flutter_lyric.LyricWord(
                 text: text,
-                start: wordStart,
-                end: wordEnd,
+                start: Duration(milliseconds: lineStartMs.toInt()),
+                end: Duration(milliseconds: wordStartMs.toInt()),
               ));
             }
           }
           final charText =
               tag.index < line.content.length ? line.content[tag.index] : '';
           if (charText.isNotEmpty) {
-            final wordStart = Duration(
-                milliseconds: ((line.position + tag.time) * 1000).toInt());
-            final wordEnd = i < sortedTags.length - 1
-                ? Duration(
-                    milliseconds:
-                        ((line.position + sortedTags[i + 1].time) * 1000)
-                            .toInt())
-                : (line.end != null
-                    ? Duration(milliseconds: (line.end! * 1000).toInt())
-                    : null);
             words.add(flutter_lyric.LyricWord(
               text: charText,
-              start: wordStart,
+              start: Duration(milliseconds: wordStartMs.toInt()),
               end: wordEnd,
             ));
           }

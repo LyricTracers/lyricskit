@@ -42,8 +42,9 @@ class Attachments {
         for (final tagData in tagsData) {
           final index = tagData['index'] as int?;
           final time = (tagData['time'] as num?)?.toDouble();
+          final tagDuration = (tagData['duration'] as num?)?.toDouble();
           if (index != null && time != null) {
-            tags.add(TimeTag(index: index, time: time));
+            tags.add(TimeTag(index: index, time: time, duration: tagDuration));
           }
         }
       }
@@ -209,8 +210,10 @@ class InlineTimeTag implements LyricsLineAttachment {
   Map<String, dynamic> toJson() {
     return {
       'type': 'InlineTimeTag',
-      'tags':
-          tags.map((tag) => {'index': tag.index, 'time': tag.time}).toList(),
+      'tags': tags
+          .map((tag) =>
+              {'index': tag.index, 'time': tag.time, 'duration': tag.duration})
+          .toList(),
       'duration': duration,
     };
   }
@@ -240,8 +243,9 @@ class InlineTimeTag implements LyricsLineAttachment {
 class TimeTag {
   final int index;
   final double time;
+  final double? duration;
 
-  const TimeTag({required this.index, required this.time});
+  const TimeTag({required this.index, required this.time, this.duration});
 
   int get timeMSec => (time * 1000).toInt();
 
@@ -253,10 +257,11 @@ class TimeTag {
       other is TimeTag &&
           runtimeType == other.runtimeType &&
           index == other.index &&
-          time == other.time;
+          time == other.time &&
+          duration == other.duration;
 
   @override
-  int get hashCode => index.hashCode ^ time.hashCode;
+  int get hashCode => index.hashCode ^ time.hashCode ^ duration.hashCode;
 }
 
 class RangeAttribute implements LyricsLineAttachment {
