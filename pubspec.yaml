@@ -17,16 +17,16 @@ dependencies:
   shared_preferences: ^2.3.5
   flutter_lyric:
     git:
-      url: https://git.nxcloud.club:12750/LyricTracers/flutter_lyric.git
-      ref: v1.0.0-macos
+      url: https://github.com/LyricTracers/flutter_lyric.git
+      ref: main
   archive_gbk:
     git:
-      url: https://git.nxcloud.club:12750/LyricTracers/archive_gbk.git
-      ref: v1.0.0-macos
+      url: https://github.com/LyricTracers/archive_gbk.git
+      ref: main
   persistent_cache_flutter:
     git:
-      url: https://git.nxcloud.club:12750/LyricTracers/persistent_cache_flutter.git
-      ref: v1.0.0-macos
+      url: https://github.com/LyricTracers/persistent_cache_flutter.git
+      ref: main
   
 dev_dependencies:
   lints: ^3.0.0
